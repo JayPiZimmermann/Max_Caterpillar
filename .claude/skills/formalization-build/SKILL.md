@@ -43,4 +43,4 @@ Avoid concurrent writers to one artifact. If the machine runs out of memory, ins
 
 ## Preserve evidence
 
-Keep decision-relevant receipts, failed logs, and generated candidates in repository-owned storage with hashes; temporary paths may be cleared. Flag changes to excluded or unbuilt subtrees as unverified and list the rebuild still needed. Commit bounded, recoverable changes, review the exact staged paths, and report verification at the level actually achieved.
+Keep one exact-type and axiom receipt per kept result, plus the generators of kept certificate data, in repository-owned storage with hashes; temporary paths may be cleared. Audit rebuild trees, source copies and per-file logs go outside the repository and are deleted once the receipt is recorded. On a shared login or head node, run every Lean compile and build through the batch scheduler. Flag changes to excluded or unbuilt subtrees as unverified and list the rebuild still needed. Commit bounded, recoverable changes, review the exact staged paths, and report verification at the level actually achieved.

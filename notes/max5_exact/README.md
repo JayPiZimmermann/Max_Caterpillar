@@ -99,5 +99,10 @@ The separate Max4 component-count task has reached
 after positive scaling and hidden/input permutations, including biases.
 The Max4 (8,4) count remains open.
 
+Lean session of 11 November 2026 ([kept results and routes not to
+retry](lean_20261111_dead_ends.md)): the minimal first width nine is now
+proved in Lean, and the Max4 fiber has 2 components at (6,3) and 1 at
+(6,4). At (6,5) exactly one of the 65 components is reducible.
+
 The unrestricted numerical bounds at the start of this note are unchanged.
 In particular, these additions do not establish an optimal Max5 width pair.

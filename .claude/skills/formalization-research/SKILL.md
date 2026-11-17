@@ -36,9 +36,17 @@ An experiment does not become a certificate by clear prose; a certificate does n
 - Classify a shortcut as `DIRECT_REPLACE`, `FACTOR_ESSENTIAL`, `KEEP`, or `SUPERSEDE`. A renamed helper that hides the same proof is not a direct replacement. Keep the old verified route until the new one passes the same semantic and no-cheat checks.
 - Test conjectures before filing them for a successor, especially at the smallest instance of every mechanism they claim to unify. Check that a proposed intermediate lemma is not the conclusion restated.
 
+## Throw off ballast
+
+- Give every work package one decisive target: a refutation, a construction, a bound, or a count. A lemma whose hypothesis is a hypothetical object (an identity or network not known to exist) is a step toward refuting it, not a result. Stop collecting such lemmas once they no longer shrink the case tree, and never report them as progress.
+- Before formalizing an intermediate lemma, name its consumer or give a nonvacuity witness. Check necessary conditions against the known examples first: a "unique zero" hypothesis that fails at every known network is a dead route.
+- Restricted-class bounds (fixed dictionary, fixed support type, fixed sign pattern) and conditional reductions whose hypotheses are open answer nothing unrestricted. Keep them only if a decisive proof consumes them.
+- When a package ends without its target, delete its Lean files, notes and audit trees from the repository. Record the route in the current note: exact statement, obstacle, reusable fact, and reopening condition. If it may be reopened, archive the sources outside the repository.
+- Many parallel agents on overlapping necessary conditions multiply ballast. Prefer few packages, each with a falsifiable headline and a planned stopping rule.
+
 ## Preserve a usable record
 
 - End with a verified theorem, reproducible refutation, or sharply stated open residual with failed routes. Do not describe the third as a result.
 - Keep one current note whose beginning states the live claim, evidence, and next discriminating test. Archive corrected claims beside the claims they replace; search later sections before quoting an old table or verdict.
 - Record each failed route's exact statement, assumptions, decisive evidence, reusable pieces, and reopening condition. A timeout or tactic failure is not a mathematical refutation.
-- Store decision-relevant drafts, counterexamples, generated candidates, and logs in repository-owned paths with producer information and hashes. Use temporary storage only for reproducible intermediates and verify byte-for-byte migration before relying on a durable copy.
+- Store decision-relevant counterexamples and the generators of kept certificate data in repository-owned paths with producer information and hashes. Keep bulk drafts, rebuilt import closures, copied sources and per-file logs outside the repository. Use temporary storage only for reproducible intermediates and verify byte-for-byte migration before relying on a durable copy.
