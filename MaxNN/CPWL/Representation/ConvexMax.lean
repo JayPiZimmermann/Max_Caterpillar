@@ -24,7 +24,7 @@ CPWL function is computed exactly by some ReLU network**
 (`exists_mem_reluClass_of_convexOn_cpwl`) — the converse inclusion being
 `reluClass_subset_cpwl` (`MaxNN/CPWL/Networks.lean`).
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

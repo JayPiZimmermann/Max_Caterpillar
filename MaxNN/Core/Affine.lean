@@ -13,7 +13,7 @@ needs — composition, identity, negation, block stacking, the two block project
 the "difference of the two halves" map used to carry a value unchanged through a `relu`
 layer — each with its evaluation lemma.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

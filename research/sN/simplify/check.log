@@ -1,3 +1,0 @@
-'caterpillarDim_ge_simplified' depends on axioms: [Quot.sound, propext, Classical.choice]
-'MaxCaterpillar.Simplify.factorial_le_quotientDim' depends on axioms: [Quot.sound, propext, Classical.choice]
-EXIT 0

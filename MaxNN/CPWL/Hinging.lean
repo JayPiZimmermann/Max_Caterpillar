@@ -16,7 +16,7 @@ have a hinging representation (the representation theorem, see
 `MaxNN/CPWL/Representation/`), any answer to "how many hidden layers does `MAX (d+1)`
 need?" answers the same question for all of `CPWL d` at once.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

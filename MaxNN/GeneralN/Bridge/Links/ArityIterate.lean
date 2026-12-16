@@ -11,7 +11,7 @@ downward range: from `MAX N ∈ ReLUClass N k` we obtain `MAX m ∈ ReLUClass m 
 Combined with the critical-arity input `MAX (2D+2) ∈ ReLUClass (2D+2) 2` (for every `D`), this
 gives `MAX m ∈ ReLUClass m 2` for every `m`.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

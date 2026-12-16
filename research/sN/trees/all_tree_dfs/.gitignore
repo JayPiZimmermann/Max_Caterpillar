@@ -1,3 +1,0 @@
-# Reproducible LP cache; the certificate JSON and producer scripts are retained.
-sparse_*.npz
-sparse_*_rhs.npy

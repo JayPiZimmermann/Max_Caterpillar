@@ -33,42 +33,18 @@ $h_1=O(N^2)$ and $h_2=2^{O(N\log N)}$, with the latter formalized as
 $\log h_2=O(N\log N)$. The construction data are given by a direct finite
 formula at every arity; its correctness proof uses induction.
 
-## Simplified proofs and broader lower bounds
+## Formalized results
 
-This checkpoint preserves an unfinished proof consolidation. The previous
-122-statement verification receipt is historical; the current manifest still
-needs reconciliation and a fresh exact-statement gate. See
-[the cleanup status](research/sN/cleanup/PROGRESS.md).
-
-The current public `caterpillar_net` theorem uses the rational
+The public `caterpillar_net` theorem uses the rational
 projection proof in [Rationality.lean](MaxCaterpillar/Rationality.lean).
 The factorial quotient-dimension bound has a third mixed difference proof in
 [Dimension.lean](MaxCaterpillar/Dimension.lean).
 The exponential lower bound extends to caterpillars together with all rooted-star
 face functions from the combinatorial construction of Brunck et al., and more
 generally to tree face functions with bounded numbers of out-leaves at each hub
-([Count/Main.lean](MaxCaterpillar/Count/Main.lean)). The paper also gives a
-mathematical extension to arbitrary tree shapes with all edges oriented away
-from one source and an arbitrary marked head root. That bridge is not yet
-formalized in Lean.
+([Count/Main.lean](MaxCaterpillar/Count/Main.lean)).
 
-A further mathematical extension permits every orientation and every face
-state on trees with a matching of size at least `k`. Adding them to the
-caterpillar/rooted-star dictionary preserves the lower bound
-`(169/147)^k/(N+1)^2`. This is exponential when `k` is proportional to `N`;
-stars with every edge subdivided once are included. Arbitrarily oriented
-stars can also be added, with a larger polynomial denominator. Proofs,
-finite checks, and the remaining unrestricted question are in
-[the orientation ledger](research/sN/trees/ORIENTATIONS.md).
-
-An unrestricted all-tree exponential lower bound and an exponential upper
-construction remain open. Current research, with exact certificates separated
-from experiments, is recorded in
-[the DFS ledger](research/sN/trees/all_tree_dfs/CURRENT.md).
-The historical Lean gate checked 122 exact statements against 303 Lean source
-files before the consolidation.
-
-## Current proof routes
+## Main declarations
 
 - `caterpillar_net`: the stated widths with rational weights and zero biases,
   using the retained dictionary and the rational projection lemma
@@ -144,7 +120,8 @@ status of the fresh Max-only verification.
 
 ## Paper
 
-The short paper is [paper/main.tex](paper/main.tex). Build instructions and
-Lean-link conventions are in [paper/README.md](paper/README.md). The repository
+The short paper is [paper/main.tex](paper/main.tex). Reproducible build
+instructions are in [paper/README.md](paper/README.md). Generated PDFs are
+intentionally excluded from version control. The repository
 is hosted at
 [JayPiZimmermann/Max_Caterpillar](https://github.com/JayPiZimmermann/Max_Caterpillar).

@@ -14,7 +14,7 @@ empty set and stays undefined.
 Elementary interface: `le_MAX`, `MAX_le`, `MAX_eq_of_forall_le`, the recursion `MAX_succ`,
 and the small cases `MAX_one`, `MAX_two`.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

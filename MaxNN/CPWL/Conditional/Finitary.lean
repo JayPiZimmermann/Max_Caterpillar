@@ -27,7 +27,7 @@ yield the conditional collapse of the depth hierarchy
 Edge cases are honest: `m = 1` (`f` affine) is included, `m = 0` (an empty maximum) is
 excluded by the `NeZero` hypothesis — exactly the hypothesis needed to state `MAX m`.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

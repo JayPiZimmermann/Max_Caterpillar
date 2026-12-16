@@ -15,7 +15,7 @@ if `M > 0`, the *first* maximizer `τ = sInf S` lies strictly inside `(x, y)`, a
 convexity at `τ` forces the deficit at `τ - η` to equal `M` as well — contradicting
 minimality of `τ`.  So `M ≤ 0`, i.e. `G` lies below every chord.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

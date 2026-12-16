@@ -20,7 +20,7 @@ Each operation comes with its evaluation/membership lemma:
 * `Polyhedron.inter` — concatenate two constraint systems (`carrier`s intersect);
 * `Polyhedron.evalLe g₁ g₂` — the comparison halfspace `{x | g₁.eval x ≤ g₂.eval x}`.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

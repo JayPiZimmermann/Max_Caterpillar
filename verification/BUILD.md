@@ -1,14 +1,12 @@
 # Verification record
 
-Status: **historical verification receipt; the current cleanup needs a new gate**.
+Status: **historical verification receipt; run the gate for the current tree**.
 
 The 122-statement receipt below predates the consolidation into
 `MaxCaterpillar/Count/`, `MaxCaterpillar/Dimension.lean`, and
 `MaxCaterpillar/Retained.lean`. Its source hashes do not certify the current
-sources. The cleanup and research checkpoint preserves this receipt as
-historical evidence; its public manifest and exact-statement gate still need
-to be reconciled with the surviving declarations. See
-`research/sN/cleanup/PROGRESS.md` for the current build status.
+sources. The repository preserves it as historical evidence. A release must
+run `python3 scripts/verify.py` and record a new receipt for its exact sources.
 
 ## Scoped proof-refactor check, 25 October 2026
 
@@ -17,9 +15,7 @@ through `All`. Exact checks preserve the nine public lower-bound statements,
 dictionary sufficiency, and the class identity, and verify the new relative
 face-elimination lemma and the historical compatibility statement. The checked
 axioms are only `propext`, `Classical.choice`, and `Quot.sound`.
-See the [scoped receipt](../research/sN/simplify/lower_public_refactor/receipt.json)
-and [exact statements](../research/sN/simplify/LowerBoundStatements.lean).
-This scoped audit does not replace the historical full-manifest certificate.
+This scoped audit did not replace the historical full-manifest certificate.
 The initial broad build was interrupted under memory pressure; the successful
 retry compiled the generated cell modules two at a time before rebuilding `All`.
 

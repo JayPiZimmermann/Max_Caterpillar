@@ -19,7 +19,7 @@ Bricks for the converse direction of the arity transfer
 * `padIndex`, `MAX_eq_MAX_padIndex` — a maximum of `m ≤ N` values is a maximum of `N` values
   (used to turn "at most `d+1`" into "exactly `d+1`" for `HasHingingRep`).
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

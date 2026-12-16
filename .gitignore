@@ -1,12 +1,11 @@
 .lake/
+/.lake
 *.olean
 *.ilean
-*.c
-!/research/**/*.c
 __pycache__/
+
+# Lean, paper, and verification build products.
 paper/*.aux
-paper/*.log
-paper/*.out
 paper/*.synctex.gz
 paper/*.toc
 paper/*.xdv
@@ -17,43 +16,54 @@ paper/*.blg
 verification/build.log
 verification/logs/
 .paper-preview/
+.webcheck_tmp/
 
-# Private conference preparation, downloaded papers, and working analysis.
+# Local instructions and private working material.
+/AGENTS.md
+/.claude/
 /notes/
+/research/
+/research/virtual_extended_formulations*/
+/scratch/
+/theory/
 
-# Reproducible local research environments and interrupted matrix jobs.
-/research/**/venv/
-/research/**/_tmp_*.bin
-/research/sN/dfs/h3-grading/*.in
-/research/sN/trees/logs/l2A_*.npy
+# Downloaded and generated archives and documents.
+*.[pP][dD][fF]
+*.[zZ][iI][pP]
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+/*.html
+/1
+/=7
+/*.receipt.txt
 
-# Compiled research executables; their C and C++ sources remain versioned.
-/research/sN/dfs/h3-grading/rankp
-/research/sN/dfs/h3-grading/ysev
-/research/sN/dfs/h4-any-network/r3/convex_m3
-/research/sN/dfs/h4-any-network/r3/convex_scan
-/research/sN/dfs/h4-general-neurons/r4/qmax
-/research/sN/dfs/h4-trees/r3/phi
-/research/sN/dfs/h4-trees/wfast
-/research/sN/dfs/h5-growth/edfs
-/research/sN/dfs/h5-growth/edfs2
-/research/sN/dfs/h5-growth/edfs3
-/research/sN/dfs/h5-growth/extend
-/research/sN/dfs/refute-h4-any-network-1-0/ex5
-/research/sN/ktie/mixed
-/research/sN/ktie/mixed2
-/research/sN/verify-logic/wcount
+# Common run and solver artifacts.
+*.log
+*.exit
+*.out
+*.err
+*.receipt
+*.compute
+*.sha256
+*.pkl
+*.npy
+*.npz
+*.jsonl
+*.smt2
+*.feasible
+*.time
+*.gz
+*.bin
+*.u32
 
-# Reproducible overnight matching-search matrices and exact-row caches.
-/research/sN/trees/overnight_lower_*.u32
-/research/sN/trees/overnight_lower_*.bin
-# Reference receipts are archived outside this regenerated cache directory.
-/research/sN/trees/overnight_lower_exact9_chunks/
-
-# Reproducible affine-cycle evaluator caches.
-/research/sN/cycles/overnight_cycle_affine_*.u32
-/research/sN/cycles/overnight_cycle_affine_*.bin
-/research/sN/cycles/overnight_cycle_symmetric_*.u32
-/research/sN/cycles/overnight_cycle_symmetric_*.bin
-/research/sN/cycles/overnight_cycle_symmetric_*.family.json
-
+# Local drafts, planning notes and verification receipts.
+/paper/drafts/
+/dimension_PROGRESS.md
+/verification/CORRECTNESS_REVIEW.md
+**/*.receipt.md
+**/*.receipt.txt
+**/STRATEGY.md
+**/HANDOFF.md
+**/PROGRESS.md

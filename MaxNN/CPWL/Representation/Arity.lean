@@ -39,7 +39,7 @@ Consequences for depth — **rung `d+1` is exactly dimension `d`**:
 In particular (`MaxNN/CPWL/Targets/LowDimension.lean`), with the flagship
 `max_two_hidden_layers_of_le_eight`, `CPWL d = ReLUClass d 2` for every `d ≤ 7`.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

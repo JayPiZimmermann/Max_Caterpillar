@@ -26,7 +26,7 @@ zero further hidden-layer cost.
 `Width/Class.lean` turns this into a network statement; `Width/Certificate.lean` applies it to
 the grammar.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

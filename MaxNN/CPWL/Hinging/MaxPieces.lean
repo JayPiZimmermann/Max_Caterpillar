@@ -13,7 +13,7 @@ Support bricks for the hinging development (`MaxNN/CPWL/Hinging.lean`):
 * `MAX_mem_cpwl` — `MAX n ∈ CPWL n`: the `n` dominance regions cover `ℝ^n` and on the
   `i`-th one `MAX n` agrees with the coordinate function `x ↦ x i`.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

@@ -15,7 +15,7 @@ lemma `maxOn_erase_of_le`, the bridge `maxOn_univ` to `MAX`, and
 `isMaxOfAffineArity_card_of_maxOn` — the maximum of the affine functions indexed by a
 nonempty `A ⊆ Fin m` is a maximum of exactly `A.card` affine functions.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

@@ -12,7 +12,7 @@ Note it runs *downward* in the arity: an impossibility for `MAX_10` says nothing
 `MAX_6`, while an impossibility for `MAX_5` (in a weight class closed under this
 precomposition) transfers to `MAX_6`.  Branch L2 of `work/DFS_LOG.md` needs exactly this.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

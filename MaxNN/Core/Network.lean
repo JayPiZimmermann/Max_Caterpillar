@@ -24,7 +24,7 @@ Network surgery (each operation comes with its `eval` and depth bookkeeping):
   so shallower networks embed into deeper classes;
 * `addReluLayer` — append one hidden layer at the output end.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

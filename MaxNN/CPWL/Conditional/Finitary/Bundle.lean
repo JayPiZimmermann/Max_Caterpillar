@@ -11,7 +11,7 @@ the key step of the finitary conditional-collapse theorem
 (`MaxNN/CPWL/Conditional/Finitary.lean`), since affine precomposition costs no hidden
 layers (`comp_affine_mem_reluClass`).
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

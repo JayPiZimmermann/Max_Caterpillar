@@ -16,7 +16,7 @@ The workhorse lemmas of the CPWL development:
   functions is CPWL (this is how an affine network layer acts on CPWL inputs, see
   `MaxNN/CPWL/Networks.lean`).
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

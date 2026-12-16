@@ -18,7 +18,7 @@ by an honest `Fin` type, which is what this file provides:
 
 Nothing here mentions networks; it is pure combinatorics.
 
-House style: no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `sorry`.
 -/
 
 namespace MaxNN

@@ -21,7 +21,7 @@ This is the elementary special case of McMullen's full additivity of the support
 needs: the subdivision is the one induced by an affine dependence, so no Euler
 characteristic is required.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

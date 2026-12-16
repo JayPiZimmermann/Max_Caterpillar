@@ -11,7 +11,7 @@ affine functions, `relu ∘ affine`, `max` of two affine functions, finite sums,
 lattice identity `min a b + relu (a-b) + relu (b-a) = max a b` that absorbs a concave
 kink into the pair sum.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

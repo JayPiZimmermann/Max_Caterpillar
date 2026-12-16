@@ -13,7 +13,7 @@ then every output of the network is CPWL.  A hidden layer turns the CPWL inputs 
 `relu (affine combination) = max 0 (affine combination)`, which stays CPWL by the
 closure lemmas — no piecewise-cover surgery is needed beyond the binary bricks.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

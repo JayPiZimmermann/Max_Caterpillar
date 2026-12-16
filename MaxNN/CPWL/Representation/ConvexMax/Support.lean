@@ -14,7 +14,7 @@ The proof needs no support-hyperplane machinery: walk from a point `z` of the op
 agreement set a short parameter distance `t` towards an arbitrary `y`; convexity at the
 intermediate point plus affinity of `g` gives `t * g y ≤ t * f y`, and `t > 0` cancels.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

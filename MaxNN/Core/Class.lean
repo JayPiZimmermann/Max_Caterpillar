@@ -18,7 +18,7 @@ The closure lemmas proved here are what make identities such as the paper's nine
 * `comp_affine_mem_reluClass` — affine precomposition costs no hidden layers;
 * `affine_mem_reluClass`, `coord_mem_reluClass`, `const_mem_reluClass` — the base cases.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

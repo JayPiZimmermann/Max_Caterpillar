@@ -7,7 +7,7 @@ import Mathlib.Analysis.Convex.Basic
 `Polyhedron.convex_carrier`: an H-presented polyhedron is a convex set — each halfspace
 constraint is preserved under convex combinations.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

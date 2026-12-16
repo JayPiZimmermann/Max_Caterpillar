@@ -18,7 +18,7 @@ pieces `ψ_L, ψ_R` from the family, agreeing at `t₀`.  If the kink is convex
 is concave, then `h = min ψ_L ψ_R` locally, and the two pair-sum terms indexed by
 `(L,R)` and `(R,L)` absorb it: `min + relu(Δ) + relu(-Δ) = max`.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

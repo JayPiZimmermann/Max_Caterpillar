@@ -18,7 +18,7 @@ The closure lemmas track the width arithmetic that `Core/Class.lean` throws away
 
 That last one is the atom of a certificate, and `Width/Size.lean` multiplies it up.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

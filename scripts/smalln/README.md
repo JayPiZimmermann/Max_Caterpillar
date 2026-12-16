@@ -1,7 +1,7 @@
 # Small-N certificates for exact expansions of the maximum
 
-The search for expansions happens elsewhere (e.g. `research/sN/dfs/h5-growth`).
-This directory turns one exact expansion into Lean source in
+The search records are local working material and are not versioned. This
+directory turns one exact expansion into Lean source in
 `MaxCaterpillar/SmallN/`. Lean then checks the claim: every cell lemma is
 proved by `linarith only` and `linear_combination`, and coverage is proved by
 explicit `le_total` case trees. Lean does not trust any search output.
@@ -56,8 +56,7 @@ max(x_0,…,x_{N-1}) = Σ_units coef · σ( Σ_i head[i]·x_i + Σ_{[i,j] ∈ pa
 A unit is therefore an arbitrary rational second-hidden-layer neuron
 `σ(w·Φ(x))` over the features `Φ(x) = (x_i, σ(x_i − x_j))`. Caterpillar
 functions are the special case of an integer head with sum 0 and unit weights.
-Example (`inputs/max5_general4.json`, from
-`research/sN/dfs/h4-general-neurons/r2_spec_N5_k4.py`):
+Example (`inputs/max5_general4.json`):
 
 ```json
 {"coef": "-1", "head": [0, "1/2", "-1/2", "-1/2", "1/2"],

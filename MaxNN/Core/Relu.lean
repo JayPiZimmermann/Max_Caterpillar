@@ -6,7 +6,7 @@ import Mathlib.Data.Real.Basic
 `relu x = max 0 x`, and the identity `max x y = relu (y - x) + x`, which is the base case
 of every depth upper bound in this project.
 
-House style (see `.claude/skills/formalization-conventions`): no `simp`, no `sorry`.
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

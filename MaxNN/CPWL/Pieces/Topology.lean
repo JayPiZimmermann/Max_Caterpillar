@@ -10,7 +10,7 @@ import Mathlib.Topology.Algebra.Monoid
 
 `ℝ^d` carries the product topology of `Fin d → ℝ` throughout.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

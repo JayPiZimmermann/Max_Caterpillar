@@ -16,7 +16,7 @@ all `g_j(x)`, `j ∈ J`, would exceed that maximum and the weighted sum would be
 (`exists_dominating_subset`).  This is exactly the hypothesis of the inclusion–exclusion
 identity (`Arity/InclusionExclusion.lean`).
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

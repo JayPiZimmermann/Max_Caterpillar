@@ -13,7 +13,7 @@ the closure of that dense union.)
 This is the topological half of the "convex CPWL = max of its full-dimensional pieces"
 theorem (`MaxNN/CPWL/Representation/ConvexMax.lean`).
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

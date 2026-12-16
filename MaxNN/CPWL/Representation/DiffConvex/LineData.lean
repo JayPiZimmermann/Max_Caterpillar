@@ -12,7 +12,7 @@ Along the parametrized line `t ↦ x + t • v`:
 * `Polyhedron.isClosed_line_preimage`, `Polyhedron.convex_line_preimage` — a polyhedral
   piece restricts to a closed convex subset of `ℝ` (an interval).
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

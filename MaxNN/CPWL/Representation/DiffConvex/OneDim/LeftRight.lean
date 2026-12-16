@@ -13,7 +13,7 @@ This is the structural heart of the one-dimensional difference-of-convex core
 (`MaxNN/CPWL/Representation/DiffConvex/OneDim/Core.lean`): near any point, a
 one-dimensional CPWL function is a two-piece function with a single kink.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

@@ -24,7 +24,7 @@ automatic by the pasting lemma for finite closed covers, but we do not rely on t
 Base membership lemmas: `affineFn_mem_cpwl`, `affine_mem_cpwl`, `const_mem_cpwl`,
 `coord_mem_cpwl`.  Closure lemmas are in `MaxNN/CPWL/Closure.lean`.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

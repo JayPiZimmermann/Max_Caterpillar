@@ -16,7 +16,7 @@ Proof by strong induction on `|S|`.  If `|S| ≤ d+1` the maximum is itself a ge
 `S` as a signed sum of maxima over the strictly smaller sets `S \ T`, `∅ ≠ T ⊆ J`; the span
 is closed under these sums.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

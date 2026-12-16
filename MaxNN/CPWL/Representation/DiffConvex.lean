@@ -27,7 +27,7 @@ Corollaries:
 * `cpwl_eq_iUnion_reluClass` — **`CPWL d = ⋃ k, ReLUClass d k`**: continuous
   piecewise-linear functions are exactly the ReLU-computable functions.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

@@ -12,7 +12,7 @@ the second layer's rows are exactly `side₁ - side₂`.
 coordinates and the pairwise maxima, is closed under `+`, scalar `•` and finite sums, and hence
 contains every **side** of the grammar (`sideVal_mem_pairLin`).
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN

@@ -16,7 +16,7 @@ pairwise maxima at level `0`, a `max` of two of its level-`k` members is at leve
 (`firstWidth_of_pairFac_one`).  The whole content of the upper bound is that the grammar's
 certificates land in `PairFac n 1`; that is `Width/Certificate.lean`.
 
-House style: no `simp`, no `sorry` (see `.claude/skills/formalization-conventions`).
+House style: no `simp`, no `sorry`.
 -/
 
 namespace MaxNN
