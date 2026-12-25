@@ -1,0 +1,151 @@
+# yaml-language-server: $schema=https://raw.githubusercontent.com/mathlib-initiative/formalization.yaml/main/schema/formalization.schema.json
+version: "v0.4"
+
+project:
+  name: "Exponential Width for the N-Input Maximum in Two Hidden ReLU Layers"
+  description: >-
+    Formalizes in Lean 4 that for every positive integer N, there exists an
+    explicit feedforward ReLU neural network with two hidden layers, rational
+    weights, zero biases in every layer, a linear scalar output layer, and no
+    skip connections that computes MAX_N(x) = max_{1 <= i <= N} x_i everywhere
+    on R^N, with first hidden layer width C(N, 2) + N + 1 and second hidden
+    layer width at most
+    2 + ((sqrt(17) - 1) / 8) * (((71 + 17 * sqrt(17)) / 16)^N - ((109 + 27 * sqrt(17)) / 32)^N)
+    = O(8.81830^N), improving the previous 2^{O(N log N)} explicit upper bound
+    to 2^{O(N)}. An interactive proof exposition and formula unroller is
+    deployed at https://exponential-max.fly.dev/exponential-max-tutorial.html.
+  authors:
+    - "Jakob Paul Zimmermann"
+  license: "Apache-2.0"
+  responsible_maintainers:
+    - "Jakob Paul Zimmermann"
+
+classification:
+  arxiv: ["cs.LG", "math.CO"]
+  msc2020: ["68T07", "05A15", "26B40"]
+
+sources:
+  - title: "Unrolling the Maximum: Exponential Width in Two Hidden ReLU Layers"
+    authors:
+      - "Jakob Paul Zimmermann"
+    id: "https://exponential-max.fly.dev/exponential-max-tutorial.html"
+    type: "original-proof"
+    location: "Theorem 1.1 (https://exponential-max.fly.dev/exponential-max-tutorial.html#thm:main)"
+    relationship: "other"
+    note: >-
+      First presentation of this exponential-width construction, accompanied by
+      the interactive proof exposition at
+      https://exponential-max.fly.dev/exponential-max-tutorial.html and source
+      repository https://github.com/JayPiZimmermann/Max_Caterpillar.
+    author_endorsement: "participated"
+  - title: "A Caterpillar Construction for Exact MAX with Two Hidden ReLU Layers"
+    authors:
+      - "Jakob Paul Zimmermann"
+    id: "https://arxiv.org/abs/2610.26795"
+    type: "paper"
+    relationship: "background"
+    note: "Concurrent and independent explicit 2^{O(N log N)} two-hidden-layer ReLU construction for MAX_N."
+    author_endorsement: "participated"
+  - title: "Two Hidden Layers Are Always Enough for ReLU Networks"
+    authors:
+      - "Vincent Brunck"
+      - "Christoph Hertrich"
+      - "Maximilian Ruess"
+      - "Jack Stade"
+      - "Amir Yehudayoff"
+    id: "https://arxiv.org/abs/2610.28587"
+    type: "paper"
+    relationship: "background"
+    note: "Proves universal depth-two ReLU representability for all continuous piecewise linear functions."
+    author_endorsement: "not-contacted"
+  - title: "Depth-Two ReLU Universality for Continuous Piecewise Linear Functions"
+    authors:
+      - "Surya Tallavarjula"
+      - "Mohammad Rastegar"
+    id: "https://doi.org/10.5281/zenodo.23377648"
+    type: "paper"
+    relationship: "background"
+    note: "Concurrent depth-two ReLU universality proof for continuous piecewise linear functions."
+    author_endorsement: "not-contacted"
+
+related_formalizations:
+  - id: "https://github.com/JayPiZimmermann/Max_Caterpillar"
+    relationship: "builds-on"
+    note: "Parent repository hosting both the 2^{O(N log N)} caterpillar formalization and the Lean 4.4.0 edition of this exponential-width proof."
+
+status:
+  scope: >-
+    Complete sorry-free formalization of the exponential two-hidden-layer ReLU
+    width upper bound for MAX_N on all of R^N with rational weights, zero
+    biases, linear output layer, and no skip connections, advertised both in
+    structured Network form (ExponentialMax.exponential_max) and in pure-Mathlib
+    rational matrix form with zero project-specific definitions
+    (ExponentialMax.exponential_max_rat_matrices).
+  sorry_count: 0
+  sorry_in_definitions: 0
+  axioms: ["propext", "Classical.choice", "Quot.sound"]
+  main_results:
+    - declaration: "ExponentialMax.exponential_max"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+    - declaration: "ExponentialMax.exponential_max_rat_matrices"
+      file: "Solution.lean"
+      sorry_count: 0
+      axioms: ["propext", "Classical.choice", "Quot.sound"]
+      comparator_config: "comparator.json"
+
+automation:
+  methods:
+    - method: "agent"
+      models: ["Anthropic models", "OpenAI GPT-6.3"]
+      framework: "AI coding agents with Lean 4 kernel feedback"
+      tool_setup: "Iterative Lean 4 proof development, width-bound optimization, and porting to Lean 4.37.1 module system verified by lake comparator."
+      cost:
+        wall_time: "multi-day research and formalization sprint"
+        spend_usd: "subscription-based"
+        hardware: "CPU cluster and API-based LLM agents"
+      prompting_notes: "Human-directed decomposition via subset-average fixed-point equations, ordered coordinate-elimination rules, and polynomial generating-function bounds."
+  spend_usd: "subscription-based"
+  notes: >-
+    The exponential construction was found by Anthropic models, and the proof,
+    width optimization, and Lean 4 formalization were developed with OpenAI
+    GPT-6.3. The accompanying interactive exposition website was created with
+    Google DeepMind's Gemini 4 Carbon and curated and adapted by Jakob Paul
+    Zimmermann.
+
+fidelity:
+  divergences: "none known"
+
+review:
+  status: "author-verified"
+  reviewers:
+    - "Jakob Paul Zimmermann"
+  notes: >-
+    Audited both Challenge.lean theorem statements (including the pure-Mathlib
+    rational matrix formulation requiring zero custom definitions), checked
+    alignment with Theorem 1.1 of https://exponential-max.fly.dev/exponential-max-tutorial.html,
+    and verified zero sorries and standard axioms via lake comparator, NanoDa,
+    and con-ron.
+
+alignment:
+  namespace: "ExponentialMax"
+  statements:
+    - source: "Theorem 1.1 (https://exponential-max.fly.dev/exponential-max-tutorial.html#thm:main)"
+      lean: "ExponentialMax.exponential_max"
+      module: "Solution"
+      status: "proved"
+      note: "Exact match with Theorem 1.1 in Network structure form."
+    - source: "Theorem 1.1, explicit rational matrix form (https://exponential-max.fly.dev/exponential-max-tutorial.html#thm:main)"
+      lean: "ExponentialMax.exponential_max_rat_matrices"
+      module: "Solution"
+      status: "proved"
+      note: "Equivalent pure-Mathlib matrix statement using zero custom definitions."
+    - source: "Proposition 3.2 / optimal base minimization (https://exponential-max.fly.dev/exponential-max-tutorial.html)"
+      lean: "ExponentialMax.counting_base_minimum"
+      module: "ExponentialMax.Parameters"
+      status: "proved"
+      note: "Verifies optimality of u = (sqrt(17) - 3) / 4 for the exponential base (71 + 17*sqrt(17)) / 16."
+
+acknowledgements: "Thanks to Christoph Hertrich for encouraging an accessible interactive proof exposition alongside the Lean certificate, and to the Mathlib and Palomar communities."
