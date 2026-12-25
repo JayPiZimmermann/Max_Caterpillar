@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Family.lean · Unrolling the Maximum: Exponential Width in Two Hidden ReLU Layers</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23176b52'/%3E%3Cpath d='M4 23H15L27 8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/katex.min.css">
+<link rel="stylesheet" href="../assets/tutorial.css">
+</head>
+<body id="top">
+<a class="skip" href="#article">Skip to source</a>
+<header class="masthead"><a class="site" href="../exponential-max-tutorial.html">Unrolling the Maximum: Exponential Width in Two Hidden ReLU Layers</a>
+<a class="author" href="https://jakob-paul-zimmermann.com/">Jakob Paul Zimmermann</a></header>
+<nav class="site-nav" aria-label="Site navigation">
+<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="chapters">Menu</button>
+<div id="chapters"><a href="../exponential-max-tutorial.html">Strategy &amp; binomial reduction</a><a href="../exponential-max-unrolling.html">Unrolling one <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></a><a href="../exponential-max-counting.html">Counting <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">∣</span></span></span></span></a><a href="../exponential-max-lean.html">Lean 4 &amp; AI disclosure</a></div>
+</nav>
+<main id="article">
+<h1><code>MaxCaterpillar/Exponential/Family.lean</code></h1>
+<p class="lede">45 lines · sorry-free Lean 4 source (<a href="../exponential-max-lean.html">← Chapter IV module index</a>)</p>
+<div class="lean-src-box">
+<div class="lean-line" id="L1"><a class="lean-ln" href="#L1">1</a><span class="lean-code">import MaxCaterpillar.Exponential.Recurrence</span></div>
+<div class="lean-line" id="L2"><a class="lean-ln" href="#L2">2</a><span class="lean-code">import MaxCaterpillar.Exponential.Count</span></div>
+<div class="lean-line" id="L3"><a class="lean-ln" href="#L3">3</a><span class="lean-code">import MaxCaterpillar.Exponential.Decode</span></div>
+<div class="lean-line" id="L4"><a class="lean-ln" href="#L4">4</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L5"><a class="lean-ln" href="#L5">5</a><span class="lean-code">namespace MaxCaterpillar.Exponential</span></div>
+<div class="lean-line" id="L6"><a class="lean-ln" href="#L6">6</a><span class="lean-code">noncomputable section</span></div>
+<div class="lean-line" id="L7"><a class="lean-ln" href="#L7">7</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L8"><a class="lean-ln" href="#L8">8</a><span class="lean-code">/-- All terminal comparisons for one nonempty subset. -/</span></div>
+<div class="lean-line" id="L9"><a class="lean-ln" href="#L9">9</a><span class="lean-code">theorem family {N : ℕ} (L : Finset (Fin N)) (hL : L.Nonempty) :</span></div>
+<div class="lean-line" id="L10"><a class="lean-ln" href="#L10">10</a><span class="lean-code">    ∃ V : Finset (Fn N),</span></div>
+<div class="lean-line" id="L11"><a class="lean-ln" href="#L11">11</a><span class="lean-code">      (V.card : ℝ) ≤ τ * s * (z⁻¹)^(N - L.card) * (s^2)^L.card ∧</span></div>
+<div class="lean-line" id="L12"><a class="lean-ln" href="#L12">12</a><span class="lean-code">      (∀ f ∈ V, f ∈ shallow N) ∧</span></div>
+<div class="lean-line" id="L13"><a class="lean-ln" href="#L13">13</a><span class="lean-code">      fixed (Finset.univ \ L) L.card (offset L) ∈ readout V := by</span></div>
+<div class="lean-line" id="L14"><a class="lean-ln" href="#L14">14</a><span class="lean-code">  classical</span></div>
+<div class="lean-line" id="L15"><a class="lean-ln" href="#L15">15</a><span class="lean-code">  letI : DecidableEq (Fn N) := Classical.decEq _</span></div>
+<div class="lean-line" id="L16"><a class="lean-ln" href="#L16">16</a><span class="lean-code">  let M := (Finset.univ \ L).toList</span></div>
+<div class="lean-line" id="L17"><a class="lean-ln" href="#L17">17</a><span class="lean-code">  have hm : M.length = N - L.card := by</span></div>
+<div class="lean-line" id="L18"><a class="lean-ln" href="#L18">18</a><span class="lean-code">    simp [M, Finset.card_sdiff (Finset.subset_univ _)]</span></div>
+<div class="lean-line" id="L19"><a class="lean-ln" href="#L19">19</a><span class="lean-code">  have hr := Finset.card_pos.mpr hL</span></div>
+<div class="lean-line" id="L20"><a class="lean-ln" href="#L20">20</a><span class="lean-code">  obtain ⟨K,hK,hcount⟩ := forest_bound M.length L.card hr</span></div>
+<div class="lean-line" id="L21"><a class="lean-ln" href="#L21">21</a><span class="lean-code">  obtain ⟨U,hU,hsh,hbank⟩ := bank M L.card K hK</span></div>
+<div class="lean-line" id="L22"><a class="lean-ln" href="#L22">22</a><span class="lean-code">  let V := U.image (fun g =&gt; offset L + g)</span></div>
+<div class="lean-line" id="L23"><a class="lean-ln" href="#L23">23</a><span class="lean-code">  have hoff : offset L ∈ shallow N :=</span></div>
+<div class="lean-line" id="L24"><a class="lean-ln" href="#L24">24</a><span class="lean-code">    (shallow N).neg_mem ((shallow N).sum_mem fun i _ =&gt; coord_mem i)</span></div>
+<div class="lean-line" id="L25"><a class="lean-ln" href="#L25">25</a><span class="lean-code">  refine ⟨V, ?_, ?_, ?_⟩</span></div>
+<div class="lean-line" id="L26"><a class="lean-ln" href="#L26">26</a><span class="lean-code">  · rw [hm] at hcount</span></div>
+<div class="lean-line" id="L27"><a class="lean-ln" href="#L27">27</a><span class="lean-code">    exact le_trans (Nat.cast_le.mpr (Finset.card_image_le.trans hU)) hcount</span></div>
+<div class="lean-line" id="L28"><a class="lean-ln" href="#L28">28</a><span class="lean-code">  · intro f hf</span></div>
+<div class="lean-line" id="L29"><a class="lean-ln" href="#L29">29</a><span class="lean-code">    obtain ⟨g,hg,rfl⟩ := Finset.mem_image.mp hf</span></div>
+<div class="lean-line" id="L30"><a class="lean-ln" href="#L30">30</a><span class="lean-code">    exact (shallow N).add_mem hoff (hsh g hg)</span></div>
+<div class="lean-line" id="L31"><a class="lean-ln" href="#L31">31</a><span class="lean-code">  · have hW : ∀ g, Has .forest M L.card g →</span></div>
+<div class="lean-line" id="L32"><a class="lean-ln" href="#L32">32</a><span class="lean-code">        (fun x =&gt; relu ((offset L + g) x)) ∈ readout V := by</span></div>
+<div class="lean-line" id="L33"><a class="lean-ln" href="#L33">33</a><span class="lean-code">      intro g hg</span></div>
+<div class="lean-line" id="L34"><a class="lean-ln" href="#L34">34</a><span class="lean-code">      exact Submodule.mem_sup_right</span></div>
+<div class="lean-line" id="L35"><a class="lean-ln" href="#L35">35</a><span class="lean-code">        (Submodule.subset_span ⟨offset L + g,</span></div>
+<div class="lean-line" id="L36"><a class="lean-ln" href="#L36">36</a><span class="lean-code">          Finset.mem_image_of_mem _ (hbank g hg), rfl⟩)</span></div>
+<div class="lean-line" id="L37"><a class="lean-ln" href="#L37">37</a><span class="lean-code">    have ht : offset L + 0 ∈ readout V := by</span></div>
+<div class="lean-line" id="L38"><a class="lean-ln" href="#L38">38</a><span class="lean-code">      rw [add_zero]</span></div>
+<div class="lean-line" id="L39"><a class="lean-ln" href="#L39">39</a><span class="lean-code">      exact Submodule.mem_sup_left hoff</span></div>
+<div class="lean-line" id="L40"><a class="lean-ln" href="#L40">40</a><span class="lean-code">    have hex := (Pack.start M).expand (offset L) (readout V) le_sup_left M L.card</span></div>
+<div class="lean-line" id="L41"><a class="lean-ln" href="#L41">41</a><span class="lean-code">      hW (Finset.nodup_toList _) (Nat.zero_add _) ht</span></div>
+<div class="lean-line" id="L42"><a class="lean-ln" href="#L42">42</a><span class="lean-code">    simpa [M] using hex.2 hr.ne'</span></div>
+<div class="lean-line" id="L43"><a class="lean-ln" href="#L43">43</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L44"><a class="lean-ln" href="#L44">44</a><span class="lean-code">end</span></div>
+<div class="lean-line" id="L45"><a class="lean-ln" href="#L45">45</a><span class="lean-code">end MaxCaterpillar.Exponential</span></div>
+</div>
+</main>
+<footer><a href="https://jakob-paul-zimmermann.com/">Jakob Paul Zimmermann</a> · Lean 4 formalization in <code>MaxCaterpillar/Exponential/</code></footer>
+</body>
+</html>

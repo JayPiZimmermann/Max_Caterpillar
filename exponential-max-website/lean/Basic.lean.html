@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Basic.lean · Unrolling the Maximum: Exponential Width in Two Hidden ReLU Layers</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23176b52'/%3E%3Cpath d='M4 23H15L27 8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/katex.min.css">
+<link rel="stylesheet" href="../assets/tutorial.css">
+</head>
+<body id="top">
+<a class="skip" href="#article">Skip to source</a>
+<header class="masthead"><a class="site" href="../exponential-max-tutorial.html">Unrolling the Maximum: Exponential Width in Two Hidden ReLU Layers</a>
+<a class="author" href="https://jakob-paul-zimmermann.com/">Jakob Paul Zimmermann</a></header>
+<nav class="site-nav" aria-label="Site navigation">
+<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="chapters">Menu</button>
+<div id="chapters"><a href="../exponential-max-tutorial.html">Strategy &amp; binomial reduction</a><a href="../exponential-max-unrolling.html">Unrolling one <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></a><a href="../exponential-max-counting.html">Counting <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">∣</span></span></span></span></a><a href="../exponential-max-lean.html">Lean 4 &amp; AI disclosure</a></div>
+</nav>
+<main id="article">
+<h1><code>MaxCaterpillar/Exponential/Basic.lean</code></h1>
+<p class="lede">58 lines · sorry-free Lean 4 source (<a href="../exponential-max-lean.html">← Chapter IV module index</a>)</p>
+<div class="lean-src-box">
+<div class="lean-line" id="L1"><a class="lean-ln" href="#L1">1</a><span class="lean-code">import MaxCaterpillar.Definitions</span></div>
+<div class="lean-line" id="L2"><a class="lean-ln" href="#L2">2</a><span class="lean-code">import Mathlib.Tactic</span></div>
+<div class="lean-line" id="L3"><a class="lean-ln" href="#L3">3</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L4"><a class="lean-ln" href="#L4">4</a><span class="lean-code">/-!</span></div>
+<div class="lean-line" id="L5"><a class="lean-ln" href="#L5">5</a><span class="lean-code"># Functions in the water-filling construction</span></div>
+<div class="lean-line" id="L6"><a class="lean-ln" href="#L6">6</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L7"><a class="lean-ln" href="#L7">7</a><span class="lean-code">The first hidden layer spans `shallow N` over the rationals. A readout may</span></div>
+<div class="lean-line" id="L8"><a class="lean-ln" href="#L8">8</a><span class="lean-code">also use the ReLU of each member of a finite family. The compiler carries</span></div>
+<div class="lean-line" id="L9"><a class="lean-ln" href="#L9">9</a><span class="lean-code">the shallow remainder through the second hidden layer with two neurons.</span></div>
+<div class="lean-line" id="L10"><a class="lean-ln" href="#L10">10</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L11"><a class="lean-ln" href="#L11">11</a><span class="lean-code">The water level is an intermediate quantity in the proof. Only functions</span></div>
+<div class="lean-line" id="L12"><a class="lean-ln" href="#L12">12</a><span class="lean-code">in the first hidden layer span become inputs to the second hidden layer.</span></div>
+<div class="lean-line" id="L13"><a class="lean-ln" href="#L13">13</a><span class="lean-code">-/</span></div>
+<div class="lean-line" id="L14"><a class="lean-ln" href="#L14">14</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L15"><a class="lean-ln" href="#L15">15</a><span class="lean-code">open BigOperators</span></div>
+<div class="lean-line" id="L16"><a class="lean-ln" href="#L16">16</a><span class="lean-code">namespace MaxCaterpillar.Exponential</span></div>
+<div class="lean-line" id="L17"><a class="lean-ln" href="#L17">17</a><span class="lean-code">noncomputable section</span></div>
+<div class="lean-line" id="L18"><a class="lean-ln" href="#L18">18</a><span class="lean-code">variable {N : ℕ}</span></div>
+<div class="lean-line" id="L19"><a class="lean-ln" href="#L19">19</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L20"><a class="lean-ln" href="#L20">20</a><span class="lean-code">def shallow (N : ℕ) : Submodule ℚ (Point N → ℝ) :=</span></div>
+<div class="lean-line" id="L21"><a class="lean-ln" href="#L21">21</a><span class="lean-code">  Submodule.span ℚ ({f | ∃ i : Fin N, f = fun x =&gt; x i} ∪</span></div>
+<div class="lean-line" id="L22"><a class="lean-ln" href="#L22">22</a><span class="lean-code">    {f | ∃ i j : Fin N, f = fun x =&gt; relu (x i - x j)})</span></div>
+<div class="lean-line" id="L23"><a class="lean-ln" href="#L23">23</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L24"><a class="lean-ln" href="#L24">24</a><span class="lean-code">def readout {N : ℕ} (K : Set (Point N → ℝ)) : Submodule ℚ (Point N → ℝ) :=</span></div>
+<div class="lean-line" id="L25"><a class="lean-ln" href="#L25">25</a><span class="lean-code">  shallow N ⊔ Submodule.span ℚ ((fun f : Point N → ℝ =&gt; fun x =&gt; relu (f x)) '' K)</span></div>
+<div class="lean-line" id="L26"><a class="lean-ln" href="#L26">26</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L27"><a class="lean-ln" href="#L27">27</a><span class="lean-code">theorem coord_mem (i : Fin N) : (fun x : Point N =&gt; x i) ∈ shallow N :=</span></div>
+<div class="lean-line" id="L28"><a class="lean-ln" href="#L28">28</a><span class="lean-code">  Submodule.subset_span (Or.inl ⟨i, rfl⟩)</span></div>
+<div class="lean-line" id="L29"><a class="lean-ln" href="#L29">29</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L30"><a class="lean-ln" href="#L30">30</a><span class="lean-code">theorem hinge_mem (i j : Fin N) : (fun x : Point N =&gt; relu (x i - x j)) ∈ shallow N :=</span></div>
+<div class="lean-line" id="L31"><a class="lean-ln" href="#L31">31</a><span class="lean-code">  Submodule.subset_span (Or.inr ⟨i, j, rfl⟩)</span></div>
+<div class="lean-line" id="L32"><a class="lean-ln" href="#L32">32</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L33"><a class="lean-ln" href="#L33">33</a><span class="lean-code">abbrev Fn (N : ℕ) := Point N → ℝ</span></div>
+<div class="lean-line" id="L34"><a class="lean-ln" href="#L34">34</a><span class="lean-code">def X (i : Fin N) : Fn N := fun x =&gt; x i</span></div>
+<div class="lean-line" id="L35"><a class="lean-ln" href="#L35">35</a><span class="lean-code">def edge (i j : Fin N) : Fn N := fun x =&gt; relu (x i - x j)</span></div>
+<div class="lean-line" id="L36"><a class="lean-ln" href="#L36">36</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L37"><a class="lean-ln" href="#L37">37</a><span class="lean-code">/-- The amount required to bring the coordinates above z down to z,</span></div>
+<div class="lean-line" id="L38"><a class="lean-ln" href="#L38">38</a><span class="lean-code">after allowing r fixed positions. -/</span></div>
+<div class="lean-line" id="L39"><a class="lean-ln" href="#L39">39</a><span class="lean-code">def cost (S : Finset (Fin N)) (r : ℕ) (x : Point N) (z : ℝ) : ℝ :=</span></div>
+<div class="lean-line" id="L40"><a class="lean-ln" href="#L40">40</a><span class="lean-code">  (∑ i in S, relu (x i - z)) - (r : ℝ) * z</span></div>
+<div class="lean-line" id="L41"><a class="lean-ln" href="#L41">41</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L42"><a class="lean-ln" href="#L42">42</a><span class="lean-code">def budget (r : ℕ) (t : ℝ) : ℝ := if r = 0 then relu t else t</span></div>
+<div class="lean-line" id="L43"><a class="lean-ln" href="#L43">43</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L44"><a class="lean-ln" href="#L44">44</a><span class="lean-code">/-- Only the excesses above the level matter when the rate and budget vanish.</span></div>
+<div class="lean-line" id="L45"><a class="lean-ln" href="#L45">45</a><span class="lean-code">In that case any level above the coordinates gives the same answer. -/</span></div>
+<div class="lean-line" id="L46"><a class="lean-ln" href="#L46">46</a><span class="lean-code">def level (S : Finset (Fin N)) (r : ℕ) (x : Point N) (t : ℝ) : ℝ :=</span></div>
+<div class="lean-line" id="L47"><a class="lean-ln" href="#L47">47</a><span class="lean-code">  Classical.epsilon (fun z =&gt; cost S r x z = budget r t)</span></div>
+<div class="lean-line" id="L48"><a class="lean-ln" href="#L48">48</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L49"><a class="lean-ln" href="#L49">49</a><span class="lean-code">def excess (S : Finset (Fin N)) (r : ℕ) (i : Fin N) (t : Fn N) : Fn N :=</span></div>
+<div class="lean-line" id="L50"><a class="lean-ln" href="#L50">50</a><span class="lean-code">  fun x =&gt; relu (x i - level S r x (t x))</span></div>
+<div class="lean-line" id="L51"><a class="lean-ln" href="#L51">51</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L52"><a class="lean-ln" href="#L52">52</a><span class="lean-code">def fixed (S : Finset (Fin N)) (r : ℕ) (t : Fn N) : Fn N :=</span></div>
+<div class="lean-line" id="L53"><a class="lean-ln" href="#L53">53</a><span class="lean-code">  fun x =&gt; -level S r x (t x)</span></div>
+<div class="lean-line" id="L54"><a class="lean-ln" href="#L54">54</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L55"><a class="lean-ln" href="#L55">55</a><span class="lean-code">def offset (L : Finset (Fin N)) : Fn N := -∑ j in L, X j</span></div>
+<div class="lean-line" id="L56"><a class="lean-ln" href="#L56">56</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L57"><a class="lean-ln" href="#L57">57</a><span class="lean-code">end</span></div>
+<div class="lean-line" id="L58"><a class="lean-ln" href="#L58">58</a><span class="lean-code">end MaxCaterpillar.Exponential</span></div>
+</div>
+</main>
+<footer><a href="https://jakob-paul-zimmermann.com/">Jakob Paul Zimmermann</a> · Lean 4 formalization in <code>MaxCaterpillar/Exponential/</code></footer>
+</body>
+</html>

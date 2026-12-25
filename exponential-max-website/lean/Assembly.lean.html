@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Assembly.lean · Unrolling the Maximum: Exponential Width in Two Hidden ReLU Layers</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23176b52'/%3E%3Cpath d='M4 23H15L27 8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/katex.min.css">
+<link rel="stylesheet" href="../assets/tutorial.css">
+</head>
+<body id="top">
+<a class="skip" href="#article">Skip to source</a>
+<header class="masthead"><a class="site" href="../exponential-max-tutorial.html">Unrolling the Maximum: Exponential Width in Two Hidden ReLU Layers</a>
+<a class="author" href="https://jakob-paul-zimmermann.com/">Jakob Paul Zimmermann</a></header>
+<nav class="site-nav" aria-label="Site navigation">
+<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="chapters">Menu</button>
+<div id="chapters"><a href="../exponential-max-tutorial.html">Strategy &amp; binomial reduction</a><a href="../exponential-max-unrolling.html">Unrolling one <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></a><a href="../exponential-max-counting.html">Counting <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">∣</span></span></span></span></a><a href="../exponential-max-lean.html">Lean 4 &amp; AI disclosure</a></div>
+</nav>
+<main id="article">
+<h1><code>MaxCaterpillar/Exponential/Assembly.lean</code></h1>
+<p class="lede">189 lines · sorry-free Lean 4 source (<a href="../exponential-max-lean.html">← Chapter IV module index</a>)</p>
+<div class="lean-src-box">
+<div class="lean-line" id="L1"><a class="lean-ln" href="#L1">1</a><span class="lean-code">import MaxCaterpillar.Exponential.Water</span></div>
+<div class="lean-line" id="L2"><a class="lean-ln" href="#L2">2</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L3"><a class="lean-ln" href="#L3">3</a><span class="lean-code">/-!</span></div>
+<div class="lean-line" id="L4"><a class="lean-ln" href="#L4">4</a><span class="lean-code"># Inclusion-exclusion over fixed positions</span></div>
+<div class="lean-line" id="L5"><a class="lean-ln" href="#L5">5</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L6"><a class="lean-ln" href="#L6">6</a><span class="lean-code">At rate |L| and budget equal to the negative sum on L, the water level</span></div>
+<div class="lean-line" id="L7"><a class="lean-ln" href="#L7">7</a><span class="lean-code">is the largest average over sets containing L. It suffices to show that</span></div>
+<div class="lean-line" id="L8"><a class="lean-ln" href="#L8">8</a><span class="lean-code">moving a maximizing coordinate into L preserves the level. This pairs</span></div>
+<div class="lean-line" id="L9"><a class="lean-ln" href="#L9">9</a><span class="lean-code">off the subsets in the alternating sum, leaving the maximum.</span></div>
+<div class="lean-line" id="L10"><a class="lean-ln" href="#L10">10</a><span class="lean-code">-/</span></div>
+<div class="lean-line" id="L11"><a class="lean-ln" href="#L11">11</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L12"><a class="lean-ln" href="#L12">12</a><span class="lean-code">open BigOperators</span></div>
+<div class="lean-line" id="L13"><a class="lean-ln" href="#L13">13</a><span class="lean-code">namespace MaxCaterpillar.Exponential</span></div>
+<div class="lean-line" id="L14"><a class="lean-ln" href="#L14">14</a><span class="lean-code">noncomputable section</span></div>
+<div class="lean-line" id="L15"><a class="lean-ln" href="#L15">15</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L16"><a class="lean-ln" href="#L16">16</a><span class="lean-code">variable {N : ℕ} [NeZero N]</span></div>
+<div class="lean-line" id="L17"><a class="lean-ln" href="#L17">17</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L18"><a class="lean-ln" href="#L18">18</a><span class="lean-code">private theorem offset_insert {L : Finset (Fin N)} {a : Fin N} (ha : a ∉ L) :</span></div>
+<div class="lean-line" id="L19"><a class="lean-ln" href="#L19">19</a><span class="lean-code">    offset (insert a L) = offset L - X a := by</span></div>
+<div class="lean-line" id="L20"><a class="lean-ln" href="#L20">20</a><span class="lean-code">  funext x</span></div>
+<div class="lean-line" id="L21"><a class="lean-ln" href="#L21">21</a><span class="lean-code">  simp [offset, Finset.sum_insert ha, X]</span></div>
+<div class="lean-line" id="L22"><a class="lean-ln" href="#L22">22</a><span class="lean-code">  ring</span></div>
+<div class="lean-line" id="L23"><a class="lean-ln" href="#L23">23</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L24"><a class="lean-ln" href="#L24">24</a><span class="lean-code">private theorem maximum_eq {x : Point N} {a : Fin N}</span></div>
+<div class="lean-line" id="L25"><a class="lean-ln" href="#L25">25</a><span class="lean-code">    (ha : ∀ i, x i ≤ x a) : Maximum N x = x a := by</span></div>
+<div class="lean-line" id="L26"><a class="lean-ln" href="#L26">26</a><span class="lean-code">  apply le_antisymm</span></div>
+<div class="lean-line" id="L27"><a class="lean-ln" href="#L27">27</a><span class="lean-code">  · exact Finset.sup'_le _ _ fun i _ =&gt; ha i</span></div>
+<div class="lean-line" id="L28"><a class="lean-ln" href="#L28">28</a><span class="lean-code">  · exact Finset.le_sup' x (Finset.mem_univ a)</span></div>
+<div class="lean-line" id="L29"><a class="lean-ln" href="#L29">29</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L30"><a class="lean-ln" href="#L30">30</a><span class="lean-code">private theorem level_le_max {x : Point N} {a : Fin N}</span></div>
+<div class="lean-line" id="L31"><a class="lean-ln" href="#L31">31</a><span class="lean-code">    (ha : ∀ i, x i ≤ x a) {L : Finset (Fin N)} (hne : L.Nonempty) :</span></div>
+<div class="lean-line" id="L32"><a class="lean-ln" href="#L32">32</a><span class="lean-code">    level (Finset.univ \ L) L.card x (offset L x) ≤ x a := by</span></div>
+<div class="lean-line" id="L33"><a class="lean-ln" href="#L33">33</a><span class="lean-code">  have hr : 0 &lt; L.card := hne.card_pos</span></div>
+<div class="lean-line" id="L34"><a class="lean-ln" href="#L34">34</a><span class="lean-code">  have hz := level_spec (S := Finset.univ \ L) (r := L.card)</span></div>
+<div class="lean-line" id="L35"><a class="lean-ln" href="#L35">35</a><span class="lean-code">    (x := x) (t := offset L x) (Or.inr hr)</span></div>
+<div class="lean-line" id="L36"><a class="lean-ln" href="#L36">36</a><span class="lean-code">  rw [budget, if_neg (Nat.ne_of_gt hr)] at hz</span></div>
+<div class="lean-line" id="L37"><a class="lean-ln" href="#L37">37</a><span class="lean-code">  by_contra hn</span></div>
+<div class="lean-line" id="L38"><a class="lean-ln" href="#L38">38</a><span class="lean-code">  have haz : x a &lt; level (Finset.univ \ L) L.card x (offset L x) :=</span></div>
+<div class="lean-line" id="L39"><a class="lean-ln" href="#L39">39</a><span class="lean-code">    lt_of_not_ge hn</span></div>
+<div class="lean-line" id="L40"><a class="lean-ln" href="#L40">40</a><span class="lean-code">  have hzero : ∑ i in Finset.univ \ L,</span></div>
+<div class="lean-line" id="L41"><a class="lean-ln" href="#L41">41</a><span class="lean-code">      relu (x i - level (Finset.univ \ L) L.card x (offset L x)) = 0 := by</span></div>
+<div class="lean-line" id="L42"><a class="lean-ln" href="#L42">42</a><span class="lean-code">    apply Finset.sum_eq_zero</span></div>
+<div class="lean-line" id="L43"><a class="lean-ln" href="#L43">43</a><span class="lean-code">    intro i _hi</span></div>
+<div class="lean-line" id="L44"><a class="lean-ln" href="#L44">44</a><span class="lean-code">    unfold relu</span></div>
+<div class="lean-line" id="L45"><a class="lean-ln" href="#L45">45</a><span class="lean-code">    rw [max_eq_left]</span></div>
+<div class="lean-line" id="L46"><a class="lean-ln" href="#L46">46</a><span class="lean-code">    exact sub_nonpos.mpr ((ha i).trans haz.le)</span></div>
+<div class="lean-line" id="L47"><a class="lean-ln" href="#L47">47</a><span class="lean-code">  have hsum : ∑ i in L, x i ≤ (L.card : ℝ) * x a := by</span></div>
+<div class="lean-line" id="L48"><a class="lean-ln" href="#L48">48</a><span class="lean-code">    calc</span></div>
+<div class="lean-line" id="L49"><a class="lean-ln" href="#L49">49</a><span class="lean-code">      ∑ i in L, x i ≤ ∑ _i in L, x a :=</span></div>
+<div class="lean-line" id="L50"><a class="lean-ln" href="#L50">50</a><span class="lean-code">        Finset.sum_le_sum fun i _ =&gt; ha i</span></div>
+<div class="lean-line" id="L51"><a class="lean-ln" href="#L51">51</a><span class="lean-code">      _ = (L.card : ℝ) * x a := by simp</span></div>
+<div class="lean-line" id="L52"><a class="lean-ln" href="#L52">52</a><span class="lean-code">  unfold cost at hz</span></div>
+<div class="lean-line" id="L53"><a class="lean-ln" href="#L53">53</a><span class="lean-code">  rw [hzero] at hz</span></div>
+<div class="lean-line" id="L54"><a class="lean-ln" href="#L54">54</a><span class="lean-code">  simp only [zero_sub, offset, Pi.neg_apply, Finset.sum_apply, X] at hz</span></div>
+<div class="lean-line" id="L55"><a class="lean-ln" href="#L55">55</a><span class="lean-code">  have hcast : (0 : ℝ) &lt; L.card := by exact_mod_cast hr</span></div>
+<div class="lean-line" id="L56"><a class="lean-ln" href="#L56">56</a><span class="lean-code">  have hprod : (L.card : ℝ) * x a &lt;</span></div>
+<div class="lean-line" id="L57"><a class="lean-ln" href="#L57">57</a><span class="lean-code">      (L.card : ℝ) * level (Finset.univ \ L) L.card x (offset L x) :=</span></div>
+<div class="lean-line" id="L58"><a class="lean-ln" href="#L58">58</a><span class="lean-code">    mul_lt_mul_of_pos_left haz hcast</span></div>
+<div class="lean-line" id="L59"><a class="lean-ln" href="#L59">59</a><span class="lean-code">  have hprod' : (L.card : ℝ) * x a &lt;</span></div>
+<div class="lean-line" id="L60"><a class="lean-ln" href="#L60">60</a><span class="lean-code">      (L.card : ℝ) * level (Finset.univ \ L) L.card x (-∑ i in L, x i) := by</span></div>
+<div class="lean-line" id="L61"><a class="lean-ln" href="#L61">61</a><span class="lean-code">    simpa [offset, Finset.sum_apply, X] using hprod</span></div>
+<div class="lean-line" id="L62"><a class="lean-ln" href="#L62">62</a><span class="lean-code">  linarith [hprod']</span></div>
+<div class="lean-line" id="L63"><a class="lean-ln" href="#L63">63</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L64"><a class="lean-ln" href="#L64">64</a><span class="lean-code">private theorem fixed_toggle {x : Point N} {a : Fin N}</span></div>
+<div class="lean-line" id="L65"><a class="lean-ln" href="#L65">65</a><span class="lean-code">    (ha : ∀ i, x i ≤ x a) {L : Finset (Fin N)}</span></div>
+<div class="lean-line" id="L66"><a class="lean-ln" href="#L66">66</a><span class="lean-code">    (haL : a ∉ L) (hne : L.Nonempty) :</span></div>
+<div class="lean-line" id="L67"><a class="lean-ln" href="#L67">67</a><span class="lean-code">    fixed (Finset.univ \ insert a L) (insert a L).card (offset (insert a L)) x =</span></div>
+<div class="lean-line" id="L68"><a class="lean-ln" href="#L68">68</a><span class="lean-code">      fixed (Finset.univ \ L) L.card (offset L) x := by</span></div>
+<div class="lean-line" id="L69"><a class="lean-ln" href="#L69">69</a><span class="lean-code">  have hr : 0 &lt; L.card := hne.card_pos</span></div>
+<div class="lean-line" id="L70"><a class="lean-ln" href="#L70">70</a><span class="lean-code">  have hz := level_spec (S := Finset.univ \ L) (r := L.card)</span></div>
+<div class="lean-line" id="L71"><a class="lean-ln" href="#L71">71</a><span class="lean-code">    (x := x) (t := offset L x) (Or.inr hr)</span></div>
+<div class="lean-line" id="L72"><a class="lean-ln" href="#L72">72</a><span class="lean-code">  rw [budget, if_neg (Nat.ne_of_gt hr)] at hz</span></div>
+<div class="lean-line" id="L73"><a class="lean-ln" href="#L73">73</a><span class="lean-code">  have hza : level (Finset.univ \ L) L.card x (offset L x) ≤ x a :=</span></div>
+<div class="lean-line" id="L74"><a class="lean-ln" href="#L74">74</a><span class="lean-code">    level_le_max ha hne</span></div>
+<div class="lean-line" id="L75"><a class="lean-ln" href="#L75">75</a><span class="lean-code">  have haS : a ∈ Finset.univ \ L := Finset.mem_sdiff.mpr ⟨Finset.mem_univ _, haL⟩</span></div>
+<div class="lean-line" id="L76"><a class="lean-ln" href="#L76">76</a><span class="lean-code">  have hcost :</span></div>
+<div class="lean-line" id="L77"><a class="lean-ln" href="#L77">77</a><span class="lean-code">      cost (Finset.univ \ insert a L) (insert a L).card x</span></div>
+<div class="lean-line" id="L78"><a class="lean-ln" href="#L78">78</a><span class="lean-code">          (level (Finset.univ \ L) L.card x (offset L x)) = offset (insert a L) x := by</span></div>
+<div class="lean-line" id="L79"><a class="lean-ln" href="#L79">79</a><span class="lean-code">    rw [show Finset.univ \ insert a L = (Finset.univ \ L).erase a by</span></div>
+<div class="lean-line" id="L80"><a class="lean-ln" href="#L80">80</a><span class="lean-code">      ext i</span></div>
+<div class="lean-line" id="L81"><a class="lean-ln" href="#L81">81</a><span class="lean-code">      simp only [Finset.mem_sdiff, Finset.mem_univ, true_and, Finset.mem_insert,</span></div>
+<div class="lean-line" id="L82"><a class="lean-ln" href="#L82">82</a><span class="lean-code">        Finset.mem_erase]</span></div>
+<div class="lean-line" id="L83"><a class="lean-ln" href="#L83">83</a><span class="lean-code">      tauto]</span></div>
+<div class="lean-line" id="L84"><a class="lean-ln" href="#L84">84</a><span class="lean-code">    rw [Finset.card_insert_of_not_mem haL, offset_insert haL, Pi.sub_apply]</span></div>
+<div class="lean-line" id="L85"><a class="lean-ln" href="#L85">85</a><span class="lean-code">    unfold cost at hz ⊢</span></div>
+<div class="lean-line" id="L86"><a class="lean-ln" href="#L86">86</a><span class="lean-code">    rw [← Finset.sum_erase_add _ _ haS] at hz</span></div>
+<div class="lean-line" id="L87"><a class="lean-ln" href="#L87">87</a><span class="lean-code">    unfold relu at hz ⊢</span></div>
+<div class="lean-line" id="L88"><a class="lean-ln" href="#L88">88</a><span class="lean-code">    rw [max_eq_right (sub_nonneg.mpr hza)] at hz</span></div>
+<div class="lean-line" id="L89"><a class="lean-ln" href="#L89">89</a><span class="lean-code">    push_cast</span></div>
+<div class="lean-line" id="L90"><a class="lean-ln" href="#L90">90</a><span class="lean-code">    simp only [X]</span></div>
+<div class="lean-line" id="L91"><a class="lean-ln" href="#L91">91</a><span class="lean-code">    linarith [hz]</span></div>
+<div class="lean-line" id="L92"><a class="lean-ln" href="#L92">92</a><span class="lean-code">  have heq := level_eq (S := Finset.univ \ insert a L)</span></div>
+<div class="lean-line" id="L93"><a class="lean-ln" href="#L93">93</a><span class="lean-code">    (r := (insert a L).card) (x := x) (t := offset (insert a L) x)</span></div>
+<div class="lean-line" id="L94"><a class="lean-ln" href="#L94">94</a><span class="lean-code">    (z := level (Finset.univ \ L) L.card x (offset L x))</span></div>
+<div class="lean-line" id="L95"><a class="lean-ln" href="#L95">95</a><span class="lean-code">    (by simp [Finset.card_insert_of_not_mem haL]) hcost</span></div>
+<div class="lean-line" id="L96"><a class="lean-ln" href="#L96">96</a><span class="lean-code">  simp only [fixed]</span></div>
+<div class="lean-line" id="L97"><a class="lean-ln" href="#L97">97</a><span class="lean-code">  rw [heq]</span></div>
+<div class="lean-line" id="L98"><a class="lean-ln" href="#L98">98</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L99"><a class="lean-ln" href="#L99">99</a><span class="lean-code">private theorem fixed_singleton {x : Point N} {a : Fin N}</span></div>
+<div class="lean-line" id="L100"><a class="lean-ln" href="#L100">100</a><span class="lean-code">    (ha : ∀ i, x i ≤ x a) :</span></div>
+<div class="lean-line" id="L101"><a class="lean-ln" href="#L101">101</a><span class="lean-code">    fixed (Finset.univ \ {a}) ({a} : Finset (Fin N)).card (offset {a}) x =</span></div>
+<div class="lean-line" id="L102"><a class="lean-ln" href="#L102">102</a><span class="lean-code">      -Maximum N x := by</span></div>
+<div class="lean-line" id="L103"><a class="lean-ln" href="#L103">103</a><span class="lean-code">  have hcost : cost (Finset.univ \ {a}) 1 x (x a) = offset {a} x := by</span></div>
+<div class="lean-line" id="L104"><a class="lean-ln" href="#L104">104</a><span class="lean-code">    unfold cost offset X relu</span></div>
+<div class="lean-line" id="L105"><a class="lean-ln" href="#L105">105</a><span class="lean-code">    simp only [Finset.sum_apply, Pi.neg_apply, Finset.sum_singleton, Nat.cast_one,</span></div>
+<div class="lean-line" id="L106"><a class="lean-ln" href="#L106">106</a><span class="lean-code">      one_mul]</span></div>
+<div class="lean-line" id="L107"><a class="lean-ln" href="#L107">107</a><span class="lean-code">    have hzero : ∑ i in Finset.univ \ {a}, max 0 (x i - x a) = 0 := by</span></div>
+<div class="lean-line" id="L108"><a class="lean-ln" href="#L108">108</a><span class="lean-code">      apply Finset.sum_eq_zero</span></div>
+<div class="lean-line" id="L109"><a class="lean-ln" href="#L109">109</a><span class="lean-code">      intro i _hi</span></div>
+<div class="lean-line" id="L110"><a class="lean-ln" href="#L110">110</a><span class="lean-code">      rw [max_eq_left (sub_nonpos.mpr (ha i))]</span></div>
+<div class="lean-line" id="L111"><a class="lean-ln" href="#L111">111</a><span class="lean-code">    rw [hzero, zero_sub]</span></div>
+<div class="lean-line" id="L112"><a class="lean-ln" href="#L112">112</a><span class="lean-code">  have heq := level_eq (S := Finset.univ \ {a}) (r := 1) (x := x)</span></div>
+<div class="lean-line" id="L113"><a class="lean-ln" href="#L113">113</a><span class="lean-code">    (t := offset {a} x) (z := x a) (by omega) hcost</span></div>
+<div class="lean-line" id="L114"><a class="lean-ln" href="#L114">114</a><span class="lean-code">  simp only [fixed]</span></div>
+<div class="lean-line" id="L115"><a class="lean-ln" href="#L115">115</a><span class="lean-code">  simp only [Finset.card_singleton]</span></div>
+<div class="lean-line" id="L116"><a class="lean-ln" href="#L116">116</a><span class="lean-code">  rw [heq, maximum_eq ha]</span></div>
+<div class="lean-line" id="L117"><a class="lean-ln" href="#L117">117</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L118"><a class="lean-ln" href="#L118">118</a><span class="lean-code">/-- Inclusion-exclusion over all nonempty sets of coordinates recovers the</span></div>
+<div class="lean-line" id="L119"><a class="lean-ln" href="#L119">119</a><span class="lean-code">maximum from the corresponding fixed water levels. -/</span></div>
+<div class="lean-line" id="L120"><a class="lean-ln" href="#L120">120</a><span class="lean-code">theorem assemble (W : Submodule ℚ (Fn N))</span></div>
+<div class="lean-line" id="L121"><a class="lean-ln" href="#L121">121</a><span class="lean-code">    (h : ∀ L : Finset (Fin N), L.Nonempty →</span></div>
+<div class="lean-line" id="L122"><a class="lean-ln" href="#L122">122</a><span class="lean-code">      fixed (Finset.univ \ L) L.card (offset L) ∈ W) :</span></div>
+<div class="lean-line" id="L123"><a class="lean-ln" href="#L123">123</a><span class="lean-code">    Maximum N ∈ W := by</span></div>
+<div class="lean-line" id="L124"><a class="lean-ln" href="#L124">124</a><span class="lean-code">  classical</span></div>
+<div class="lean-line" id="L125"><a class="lean-ln" href="#L125">125</a><span class="lean-code">  let g : Finset (Fin N) → Fn N := fun L =&gt;</span></div>
+<div class="lean-line" id="L126"><a class="lean-ln" href="#L126">126</a><span class="lean-code">    if L = ∅ then -Maximum N else</span></div>
+<div class="lean-line" id="L127"><a class="lean-ln" href="#L127">127</a><span class="lean-code">      fixed (Finset.univ \ L) L.card (offset L)</span></div>
+<div class="lean-line" id="L128"><a class="lean-ln" href="#L128">128</a><span class="lean-code">  have htotal :</span></div>
+<div class="lean-line" id="L129"><a class="lean-ln" href="#L129">129</a><span class="lean-code">      (∑ L in (Finset.univ : Finset (Fin N)).powerset,</span></div>
+<div class="lean-line" id="L130"><a class="lean-ln" href="#L130">130</a><span class="lean-code">        (-1 : ℚ) ^ L.card • g L) = 0 := by</span></div>
+<div class="lean-line" id="L131"><a class="lean-ln" href="#L131">131</a><span class="lean-code">    funext x</span></div>
+<div class="lean-line" id="L132"><a class="lean-ln" href="#L132">132</a><span class="lean-code">    obtain ⟨a, haU, ha⟩ := Finset.exists_max_image (s := Finset.univ)</span></div>
+<div class="lean-line" id="L133"><a class="lean-ln" href="#L133">133</a><span class="lean-code">      (f := x) Finset.univ_nonempty</span></div>
+<div class="lean-line" id="L134"><a class="lean-ln" href="#L134">134</a><span class="lean-code">    rw [← Finset.insert_erase haU,</span></div>
+<div class="lean-line" id="L135"><a class="lean-ln" href="#L135">135</a><span class="lean-code">      Finset.sum_powerset_insert (Finset.not_mem_erase a Finset.univ),</span></div>
+<div class="lean-line" id="L136"><a class="lean-ln" href="#L136">136</a><span class="lean-code">      ← Finset.sum_add_distrib]</span></div>
+<div class="lean-line" id="L137"><a class="lean-ln" href="#L137">137</a><span class="lean-code">    simp only [Finset.sum_apply, Pi.add_apply]</span></div>
+<div class="lean-line" id="L138"><a class="lean-ln" href="#L138">138</a><span class="lean-code">    apply Finset.sum_eq_zero</span></div>
+<div class="lean-line" id="L139"><a class="lean-ln" href="#L139">139</a><span class="lean-code">    intro L hL</span></div>
+<div class="lean-line" id="L140"><a class="lean-ln" href="#L140">140</a><span class="lean-code">    have haL : a ∉ L :=</span></div>
+<div class="lean-line" id="L141"><a class="lean-ln" href="#L141">141</a><span class="lean-code">      Finset.not_mem_of_mem_powerset_of_not_mem hL (Finset.not_mem_erase a Finset.univ)</span></div>
+<div class="lean-line" id="L142"><a class="lean-ln" href="#L142">142</a><span class="lean-code">    have htoggle : g (insert a L) x = g L x := by</span></div>
+<div class="lean-line" id="L143"><a class="lean-ln" href="#L143">143</a><span class="lean-code">      by_cases hLe : L = ∅</span></div>
+<div class="lean-line" id="L144"><a class="lean-ln" href="#L144">144</a><span class="lean-code">      · subst L</span></div>
+<div class="lean-line" id="L145"><a class="lean-ln" href="#L145">145</a><span class="lean-code">        change (if ({a} : Finset (Fin N)) = ∅ then -Maximum N else</span></div>
+<div class="lean-line" id="L146"><a class="lean-ln" href="#L146">146</a><span class="lean-code">          fixed (Finset.univ \ {a}) ({a} : Finset (Fin N)).card (offset {a})) x =</span></div>
+<div class="lean-line" id="L147"><a class="lean-ln" href="#L147">147</a><span class="lean-code">            (if (∅ : Finset (Fin N)) = ∅ then -Maximum N else</span></div>
+<div class="lean-line" id="L148"><a class="lean-ln" href="#L148">148</a><span class="lean-code">              fixed (Finset.univ \ ∅) 0 (offset ∅)) x</span></div>
+<div class="lean-line" id="L149"><a class="lean-ln" href="#L149">149</a><span class="lean-code">        rw [if_neg (Finset.singleton_ne_empty a), if_pos rfl]</span></div>
+<div class="lean-line" id="L150"><a class="lean-ln" href="#L150">150</a><span class="lean-code">        exact fixed_singleton (fun i =&gt; ha i (Finset.mem_univ i))</span></div>
+<div class="lean-line" id="L151"><a class="lean-ln" href="#L151">151</a><span class="lean-code">      · change (if insert a L = ∅ then -Maximum N else</span></div>
+<div class="lean-line" id="L152"><a class="lean-ln" href="#L152">152</a><span class="lean-code">          fixed (Finset.univ \ insert a L) (insert a L).card (offset (insert a L))) x =</span></div>
+<div class="lean-line" id="L153"><a class="lean-ln" href="#L153">153</a><span class="lean-code">            (if L = ∅ then -Maximum N else</span></div>
+<div class="lean-line" id="L154"><a class="lean-ln" href="#L154">154</a><span class="lean-code">              fixed (Finset.univ \ L) L.card (offset L)) x</span></div>
+<div class="lean-line" id="L155"><a class="lean-ln" href="#L155">155</a><span class="lean-code">        rw [if_neg (Finset.insert_ne_empty a L), if_neg hLe]</span></div>
+<div class="lean-line" id="L156"><a class="lean-ln" href="#L156">156</a><span class="lean-code">        exact fixed_toggle (fun i =&gt; ha i (Finset.mem_univ i)) haL</span></div>
+<div class="lean-line" id="L157"><a class="lean-ln" href="#L157">157</a><span class="lean-code">          (Finset.nonempty_iff_ne_empty.mpr hLe)</span></div>
+<div class="lean-line" id="L158"><a class="lean-ln" href="#L158">158</a><span class="lean-code">    rw [Finset.card_insert_of_not_mem haL, pow_succ]</span></div>
+<div class="lean-line" id="L159"><a class="lean-ln" href="#L159">159</a><span class="lean-code">    simp only [Pi.smul_apply, Rat.smul_def]</span></div>
+<div class="lean-line" id="L160"><a class="lean-ln" href="#L160">160</a><span class="lean-code">    have htoggle' := htoggle</span></div>
+<div class="lean-line" id="L161"><a class="lean-ln" href="#L161">161</a><span class="lean-code">    dsimp only [g] at htoggle'</span></div>
+<div class="lean-line" id="L162"><a class="lean-ln" href="#L162">162</a><span class="lean-code">    rw [Finset.card_insert_of_not_mem haL] at htoggle'</span></div>
+<div class="lean-line" id="L163"><a class="lean-ln" href="#L163">163</a><span class="lean-code">    rw [show (if insert a L = ∅ then -Maximum N else</span></div>
+<div class="lean-line" id="L164"><a class="lean-ln" href="#L164">164</a><span class="lean-code">        fixed (Finset.univ \ insert a L) (L.card + 1) (offset (insert a L))) x =</span></div>
+<div class="lean-line" id="L165"><a class="lean-ln" href="#L165">165</a><span class="lean-code">      (if L = ∅ then -Maximum N else</span></div>
+<div class="lean-line" id="L166"><a class="lean-ln" href="#L166">166</a><span class="lean-code">        fixed (Finset.univ \ L) L.card (offset L)) x by exact htoggle']</span></div>
+<div class="lean-line" id="L167"><a class="lean-ln" href="#L167">167</a><span class="lean-code">    push_cast</span></div>
+<div class="lean-line" id="L168"><a class="lean-ln" href="#L168">168</a><span class="lean-code">    ring</span></div>
+<div class="lean-line" id="L169"><a class="lean-ln" href="#L169">169</a><span class="lean-code">  have hempty : (∅ : Finset (Fin N)) ∈ (Finset.univ : Finset (Fin N)).powerset :=</span></div>
+<div class="lean-line" id="L170"><a class="lean-ln" href="#L170">170</a><span class="lean-code">    Finset.empty_mem_powerset _</span></div>
+<div class="lean-line" id="L171"><a class="lean-ln" href="#L171">171</a><span class="lean-code">  have hsplit := Finset.sum_erase_add (Finset.univ : Finset (Fin N)).powerset</span></div>
+<div class="lean-line" id="L172"><a class="lean-ln" href="#L172">172</a><span class="lean-code">    (fun L =&gt; (-1 : ℚ) ^ L.card • g L) hempty</span></div>
+<div class="lean-line" id="L173"><a class="lean-ln" href="#L173">173</a><span class="lean-code">  have hnonempty :</span></div>
+<div class="lean-line" id="L174"><a class="lean-ln" href="#L174">174</a><span class="lean-code">      (∑ L in (Finset.univ : Finset (Fin N)).powerset.erase ∅,</span></div>
+<div class="lean-line" id="L175"><a class="lean-ln" href="#L175">175</a><span class="lean-code">        (-1 : ℚ) ^ L.card • g L) = Maximum N := by</span></div>
+<div class="lean-line" id="L176"><a class="lean-ln" href="#L176">176</a><span class="lean-code">    rw [htotal] at hsplit</span></div>
+<div class="lean-line" id="L177"><a class="lean-ln" href="#L177">177</a><span class="lean-code">    simp only [Finset.card_empty, pow_zero, one_smul, g, if_pos] at hsplit</span></div>
+<div class="lean-line" id="L178"><a class="lean-ln" href="#L178">178</a><span class="lean-code">    exact eq_neg_of_add_eq_zero_left hsplit |&gt;.trans (neg_neg _)</span></div>
+<div class="lean-line" id="L179"><a class="lean-ln" href="#L179">179</a><span class="lean-code">  rw [← hnonempty]</span></div>
+<div class="lean-line" id="L180"><a class="lean-ln" href="#L180">180</a><span class="lean-code">  apply W.sum_mem</span></div>
+<div class="lean-line" id="L181"><a class="lean-ln" href="#L181">181</a><span class="lean-code">  intro L hL</span></div>
+<div class="lean-line" id="L182"><a class="lean-ln" href="#L182">182</a><span class="lean-code">  apply W.smul_mem</span></div>
+<div class="lean-line" id="L183"><a class="lean-ln" href="#L183">183</a><span class="lean-code">  simp only [Finset.mem_erase, Finset.mem_powerset] at hL</span></div>
+<div class="lean-line" id="L184"><a class="lean-ln" href="#L184">184</a><span class="lean-code">  dsimp only [g]</span></div>
+<div class="lean-line" id="L185"><a class="lean-ln" href="#L185">185</a><span class="lean-code">  rw [if_neg hL.1]</span></div>
+<div class="lean-line" id="L186"><a class="lean-ln" href="#L186">186</a><span class="lean-code">  exact h L (Finset.nonempty_iff_ne_empty.mpr hL.1)</span></div>
+<div class="lean-line" id="L187"><a class="lean-ln" href="#L187">187</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L188"><a class="lean-ln" href="#L188">188</a><span class="lean-code">end</span></div>
+<div class="lean-line" id="L189"><a class="lean-ln" href="#L189">189</a><span class="lean-code">end MaxCaterpillar.Exponential</span></div>
+</div>
+</main>
+<footer><a href="https://jakob-paul-zimmermann.com/">Jakob Paul Zimmermann</a> · Lean 4 formalization in <code>MaxCaterpillar/Exponential/</code></footer>
+</body>
+</html>

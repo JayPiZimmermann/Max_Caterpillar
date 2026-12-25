@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Difference.lean · Unrolling the Maximum: Exponential Width in Two Hidden ReLU Layers</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23176b52'/%3E%3Cpath d='M4 23H15L27 8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/katex.min.css">
+<link rel="stylesheet" href="../assets/tutorial.css">
+</head>
+<body id="top">
+<a class="skip" href="#article">Skip to source</a>
+<header class="masthead"><a class="site" href="../exponential-max-tutorial.html">Unrolling the Maximum: Exponential Width in Two Hidden ReLU Layers</a>
+<a class="author" href="https://jakob-paul-zimmermann.com/">Jakob Paul Zimmermann</a></header>
+<nav class="site-nav" aria-label="Site navigation">
+<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="chapters">Menu</button>
+<div id="chapters"><a href="../exponential-max-tutorial.html">Strategy &amp; binomial reduction</a><a href="../exponential-max-unrolling.html">Unrolling one <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></a><a href="../exponential-max-counting.html">Counting <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">∣</span></span></span></span></a><a href="../exponential-max-lean.html">Lean 4 &amp; AI disclosure</a></div>
+</nav>
+<main id="article">
+<h1><code>MaxCaterpillar/Exponential/Difference.lean</code></h1>
+<p class="lede">375 lines · sorry-free Lean 4 source (<a href="../exponential-max-lean.html">← Chapter IV module index</a>)</p>
+<div class="lean-src-box">
+<div class="lean-line" id="L1"><a class="lean-ln" href="#L1">1</a><span class="lean-code">import MaxCaterpillar.Exponential.Water</span></div>
+<div class="lean-line" id="L2"><a class="lean-ln" href="#L2">2</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L3"><a class="lean-ln" href="#L3">3</a><span class="lean-code">namespace MaxCaterpillar.Exponential</span></div>
+<div class="lean-line" id="L4"><a class="lean-ln" href="#L4">4</a><span class="lean-code">noncomputable section</span></div>
+<div class="lean-line" id="L5"><a class="lean-ln" href="#L5">5</a><span class="lean-code">/-!</span></div>
+<div class="lean-line" id="L6"><a class="lean-ln" href="#L6">6</a><span class="lean-code"># Comparing two excesses</span></div>
+<div class="lean-line" id="L7"><a class="lean-ln" href="#L7">7</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L8"><a class="lean-ln" href="#L8">8</a><span class="lean-code">Suppose the first coordinate is at least the second. If the water level</span></div>
+<div class="lean-line" id="L9"><a class="lean-ln" href="#L9">9</a><span class="lean-code">is above the second coordinate, deleting it leaves all excesses unchanged.</span></div>
+<div class="lean-line" id="L10"><a class="lean-ln" href="#L10">10</a><span class="lean-code">Below it, replacing the first coordinate by the second changes the amount</span></div>
+<div class="lean-line" id="L11"><a class="lean-ln" href="#L11">11</a><span class="lean-code">needed by their difference. This gives a pair of smaller problems with</span></div>
+<div class="lean-line" id="L12"><a class="lean-ln" href="#L12">12</a><span class="lean-code">shifts expressible by the first hidden layer.</span></div>
+<div class="lean-line" id="L13"><a class="lean-ln" href="#L13">13</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L14"><a class="lean-ln" href="#L14">14</a><span class="lean-code">The second identity compares an ordinary coordinate with a fixed position.</span></div>
+<div class="lean-line" id="L15"><a class="lean-ln" href="#L15">15</a><span class="lean-code">It either removes the coordinate or decreases the rate by one.</span></div>
+<div class="lean-line" id="L16"><a class="lean-ln" href="#L16">16</a><span class="lean-code">-/</span></div>
+<div class="lean-line" id="L17"><a class="lean-ln" href="#L17">17</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L18"><a class="lean-ln" href="#L18">18</a><span class="lean-code">open BigOperators</span></div>
+<div class="lean-line" id="L19"><a class="lean-ln" href="#L19">19</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L20"><a class="lean-ln" href="#L20">20</a><span class="lean-code">variable {N : ℕ}</span></div>
+<div class="lean-line" id="L21"><a class="lean-ln" href="#L21">21</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L22"><a class="lean-ln" href="#L22">22</a><span class="lean-code">private theorem relu_mono {a b : ℝ} (h : a ≤ b) : relu a ≤ relu b := by</span></div>
+<div class="lean-line" id="L23"><a class="lean-ln" href="#L23">23</a><span class="lean-code">  unfold relu</span></div>
+<div class="lean-line" id="L24"><a class="lean-ln" href="#L24">24</a><span class="lean-code">  exact max_le_max_left _ h</span></div>
+<div class="lean-line" id="L25"><a class="lean-ln" href="#L25">25</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L26"><a class="lean-ln" href="#L26">26</a><span class="lean-code">private theorem cost_erase {S : Finset (Fin N)} {i : Fin N} (hi : i ∈ S)</span></div>
+<div class="lean-line" id="L27"><a class="lean-ln" href="#L27">27</a><span class="lean-code">    (r : ℕ) (x : Point N) (z : ℝ) :</span></div>
+<div class="lean-line" id="L28"><a class="lean-ln" href="#L28">28</a><span class="lean-code">    cost (S.erase i) r x z = cost S r x z - relu (x i - z) := by</span></div>
+<div class="lean-line" id="L29"><a class="lean-ln" href="#L29">29</a><span class="lean-code">  unfold cost</span></div>
+<div class="lean-line" id="L30"><a class="lean-ln" href="#L30">30</a><span class="lean-code">  rw [← Finset.sum_erase_add S (fun k =&gt; relu (x k - z)) hi]</span></div>
+<div class="lean-line" id="L31"><a class="lean-ln" href="#L31">31</a><span class="lean-code">  ring</span></div>
+<div class="lean-line" id="L32"><a class="lean-ln" href="#L32">32</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L33"><a class="lean-ln" href="#L33">33</a><span class="lean-code">private theorem cost_rate_succ (S : Finset (Fin N)) (r : ℕ)</span></div>
+<div class="lean-line" id="L34"><a class="lean-ln" href="#L34">34</a><span class="lean-code">    (x : Point N) (z : ℝ) :</span></div>
+<div class="lean-line" id="L35"><a class="lean-ln" href="#L35">35</a><span class="lean-code">    cost S r x z = cost S (r + 1) x z + z := by</span></div>
+<div class="lean-line" id="L36"><a class="lean-ln" href="#L36">36</a><span class="lean-code">  unfold cost</span></div>
+<div class="lean-line" id="L37"><a class="lean-ln" href="#L37">37</a><span class="lean-code">  push_cast</span></div>
+<div class="lean-line" id="L38"><a class="lean-ln" href="#L38">38</a><span class="lean-code">  ring</span></div>
+<div class="lean-line" id="L39"><a class="lean-ln" href="#L39">39</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L40"><a class="lean-ln" href="#L40">40</a><span class="lean-code">private theorem cost_strict_of_pos {S : Finset (Fin N)} {x : Point N}</span></div>
+<div class="lean-line" id="L41"><a class="lean-ln" href="#L41">41</a><span class="lean-code">    {y z : ℝ} (hyz : y &lt; z) (hz : 0 &lt; cost S 0 x z) :</span></div>
+<div class="lean-line" id="L42"><a class="lean-ln" href="#L42">42</a><span class="lean-code">    cost S 0 x z &lt; cost S 0 x y := by</span></div>
+<div class="lean-line" id="L43"><a class="lean-ln" href="#L43">43</a><span class="lean-code">  unfold cost at hz ⊢</span></div>
+<div class="lean-line" id="L44"><a class="lean-ln" href="#L44">44</a><span class="lean-code">  simp only [Nat.cast_zero, zero_mul, sub_zero] at hz ⊢</span></div>
+<div class="lean-line" id="L45"><a class="lean-ln" href="#L45">45</a><span class="lean-code">  have hk : ∃ k ∈ S, 0 &lt; relu (x k - z) :=</span></div>
+<div class="lean-line" id="L46"><a class="lean-ln" href="#L46">46</a><span class="lean-code">    Finset.exists_lt_of_sum_lt (by simpa using hz)</span></div>
+<div class="lean-line" id="L47"><a class="lean-ln" href="#L47">47</a><span class="lean-code">  apply Finset.sum_lt_sum</span></div>
+<div class="lean-line" id="L48"><a class="lean-ln" href="#L48">48</a><span class="lean-code">  · intro k _hkS</span></div>
+<div class="lean-line" id="L49"><a class="lean-ln" href="#L49">49</a><span class="lean-code">    exact relu_mono (by linarith)</span></div>
+<div class="lean-line" id="L50"><a class="lean-ln" href="#L50">50</a><span class="lean-code">  · obtain ⟨k, hkS, hk⟩ := hk</span></div>
+<div class="lean-line" id="L51"><a class="lean-ln" href="#L51">51</a><span class="lean-code">    refine ⟨k, hkS, ?_⟩</span></div>
+<div class="lean-line" id="L52"><a class="lean-ln" href="#L52">52</a><span class="lean-code">    have hkz : z &lt; x k := by</span></div>
+<div class="lean-line" id="L53"><a class="lean-ln" href="#L53">53</a><span class="lean-code">      unfold relu at hk</span></div>
+<div class="lean-line" id="L54"><a class="lean-ln" href="#L54">54</a><span class="lean-code">      by_contra h</span></div>
+<div class="lean-line" id="L55"><a class="lean-ln" href="#L55">55</a><span class="lean-code">      rw [max_eq_left (sub_nonpos.mpr (le_of_not_gt h))] at hk</span></div>
+<div class="lean-line" id="L56"><a class="lean-ln" href="#L56">56</a><span class="lean-code">      linarith</span></div>
+<div class="lean-line" id="L57"><a class="lean-ln" href="#L57">57</a><span class="lean-code">    rw [show relu (x k - z) = x k - z by</span></div>
+<div class="lean-line" id="L58"><a class="lean-ln" href="#L58">58</a><span class="lean-code">      unfold relu; rw [max_eq_right (sub_nonneg.mpr hkz.le)]]</span></div>
+<div class="lean-line" id="L59"><a class="lean-ln" href="#L59">59</a><span class="lean-code">    rw [show relu (x k - y) = x k - y by</span></div>
+<div class="lean-line" id="L60"><a class="lean-ln" href="#L60">60</a><span class="lean-code">      unfold relu; rw [max_eq_right (sub_nonneg.mpr (hyz.trans hkz).le)]]</span></div>
+<div class="lean-line" id="L61"><a class="lean-ln" href="#L61">61</a><span class="lean-code">    linarith</span></div>
+<div class="lean-line" id="L62"><a class="lean-ln" href="#L62">62</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L63"><a class="lean-ln" href="#L63">63</a><span class="lean-code">private theorem cost_zero_unique {S : Finset (Fin N)} {x : Point N}</span></div>
+<div class="lean-line" id="L64"><a class="lean-ln" href="#L64">64</a><span class="lean-code">    {t y z : ℝ} (ht : 0 &lt; t)</span></div>
+<div class="lean-line" id="L65"><a class="lean-ln" href="#L65">65</a><span class="lean-code">    (hy : cost S 0 x y = t) (hz : cost S 0 x z = t) : y = z := by</span></div>
+<div class="lean-line" id="L66"><a class="lean-ln" href="#L66">66</a><span class="lean-code">  by_contra hne</span></div>
+<div class="lean-line" id="L67"><a class="lean-ln" href="#L67">67</a><span class="lean-code">  rcases lt_or_gt_of_ne hne with h | h</span></div>
+<div class="lean-line" id="L68"><a class="lean-ln" href="#L68">68</a><span class="lean-code">  · have hs := cost_strict_of_pos h (hz.symm ▸ ht)</span></div>
+<div class="lean-line" id="L69"><a class="lean-ln" href="#L69">69</a><span class="lean-code">    linarith</span></div>
+<div class="lean-line" id="L70"><a class="lean-ln" href="#L70">70</a><span class="lean-code">  · have hs := cost_strict_of_pos h (hy.symm ▸ ht)</span></div>
+<div class="lean-line" id="L71"><a class="lean-ln" href="#L71">71</a><span class="lean-code">    linarith</span></div>
+<div class="lean-line" id="L72"><a class="lean-ln" href="#L72">72</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L73"><a class="lean-ln" href="#L73">73</a><span class="lean-code">private theorem level_eq_zero {S : Finset (Fin N)} {x : Point N}</span></div>
+<div class="lean-line" id="L74"><a class="lean-ln" href="#L74">74</a><span class="lean-code">    {t z : ℝ} (hS : S.Nonempty) (ht : 0 &lt; t)</span></div>
+<div class="lean-line" id="L75"><a class="lean-ln" href="#L75">75</a><span class="lean-code">    (hz : cost S 0 x z = t) : level S 0 x t = z := by</span></div>
+<div class="lean-line" id="L76"><a class="lean-ln" href="#L76">76</a><span class="lean-code">  apply cost_zero_unique ht</span></div>
+<div class="lean-line" id="L77"><a class="lean-ln" href="#L77">77</a><span class="lean-code">  · have hs := level_spec (S := S) (r := 0) (x := x) (t := t) (Or.inl hS)</span></div>
+<div class="lean-line" id="L78"><a class="lean-ln" href="#L78">78</a><span class="lean-code">    simpa [budget, relu, max_eq_right ht.le] using hs</span></div>
+<div class="lean-line" id="L79"><a class="lean-ln" href="#L79">79</a><span class="lean-code">  · exact hz</span></div>
+<div class="lean-line" id="L80"><a class="lean-ln" href="#L80">80</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L81"><a class="lean-ln" href="#L81">81</a><span class="lean-code">private theorem difference_pos_of_le {S : Finset (Fin N)} {i j : Fin N}</span></div>
+<div class="lean-line" id="L82"><a class="lean-ln" href="#L82">82</a><span class="lean-code">    {r : ℕ} {x : Point N} {t : ℝ} (hr : 0 &lt; r)</span></div>
+<div class="lean-line" id="L83"><a class="lean-ln" href="#L83">83</a><span class="lean-code">    (hi : i ∈ S) (hj : j ∈ S) (hne : i ≠ j) (hji : x j ≤ x i) :</span></div>
+<div class="lean-line" id="L84"><a class="lean-ln" href="#L84">84</a><span class="lean-code">    relu (x i - level S r x t) - relu (x j - level S r x t) =</span></div>
+<div class="lean-line" id="L85"><a class="lean-ln" href="#L85">85</a><span class="lean-code">      relu (x i - level (S.erase j) r x (t - relu (x j - x i))) -</span></div>
+<div class="lean-line" id="L86"><a class="lean-ln" href="#L86">86</a><span class="lean-code">        relu (x j - level (S.erase i) r x (t - relu (x i - x j))) := by</span></div>
+<div class="lean-line" id="L87"><a class="lean-ln" href="#L87">87</a><span class="lean-code">  have hij : relu (x j - x i) = 0 := by</span></div>
+<div class="lean-line" id="L88"><a class="lean-ln" href="#L88">88</a><span class="lean-code">    unfold relu</span></div>
+<div class="lean-line" id="L89"><a class="lean-ln" href="#L89">89</a><span class="lean-code">    rw [max_eq_left (sub_nonpos.mpr hji)]</span></div>
+<div class="lean-line" id="L90"><a class="lean-ln" href="#L90">90</a><span class="lean-code">  have hji' : relu (x i - x j) = x i - x j := by</span></div>
+<div class="lean-line" id="L91"><a class="lean-ln" href="#L91">91</a><span class="lean-code">    unfold relu</span></div>
+<div class="lean-line" id="L92"><a class="lean-ln" href="#L92">92</a><span class="lean-code">    rw [max_eq_right (sub_nonneg.mpr hji)]</span></div>
+<div class="lean-line" id="L93"><a class="lean-ln" href="#L93">93</a><span class="lean-code">  let w := level S r x t</span></div>
+<div class="lean-line" id="L94"><a class="lean-ln" href="#L94">94</a><span class="lean-code">  have hw : cost S r x w = t := by</span></div>
+<div class="lean-line" id="L95"><a class="lean-ln" href="#L95">95</a><span class="lean-code">    have hs := level_spec (S := S) (r := r) (x := x) (t := t) (Or.inr hr)</span></div>
+<div class="lean-line" id="L96"><a class="lean-ln" href="#L96">96</a><span class="lean-code">    simpa [w, budget, Nat.ne_of_gt hr] using hs</span></div>
+<div class="lean-line" id="L97"><a class="lean-ln" href="#L97">97</a><span class="lean-code">  by_cases hjw : x j ≤ w</span></div>
+<div class="lean-line" id="L98"><a class="lean-ln" href="#L98">98</a><span class="lean-code">  · have hrej : relu (x j - w) = 0 := by</span></div>
+<div class="lean-line" id="L99"><a class="lean-ln" href="#L99">99</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L100"><a class="lean-ln" href="#L100">100</a><span class="lean-code">      rw [max_eq_left (sub_nonpos.mpr hjw)]</span></div>
+<div class="lean-line" id="L101"><a class="lean-ln" href="#L101">101</a><span class="lean-code">    have hdj : cost (S.erase j) r x w = t := by</span></div>
+<div class="lean-line" id="L102"><a class="lean-ln" href="#L102">102</a><span class="lean-code">      rw [cost_erase hj, hw, hrej]</span></div>
+<div class="lean-line" id="L103"><a class="lean-ln" href="#L103">103</a><span class="lean-code">      ring</span></div>
+<div class="lean-line" id="L104"><a class="lean-ln" href="#L104">104</a><span class="lean-code">    have hlj : level (S.erase j) r x t = w := level_eq hr hdj</span></div>
+<div class="lean-line" id="L105"><a class="lean-ln" href="#L105">105</a><span class="lean-code">    have hm := cost_mono (S := S) (r := r) (x := x) hjw</span></div>
+<div class="lean-line" id="L106"><a class="lean-ln" href="#L106">106</a><span class="lean-code">    have hbound : t - (x i - x j) ≤ cost (S.erase i) r x (x j) := by</span></div>
+<div class="lean-line" id="L107"><a class="lean-ln" href="#L107">107</a><span class="lean-code">      rw [cost_erase hi, hji']</span></div>
+<div class="lean-line" id="L108"><a class="lean-ln" href="#L108">108</a><span class="lean-code">      linarith</span></div>
+<div class="lean-line" id="L109"><a class="lean-ln" href="#L109">109</a><span class="lean-code">    have hz := excess_zero (S := S.erase i) (r := r) (x := x)</span></div>
+<div class="lean-line" id="L110"><a class="lean-ln" href="#L110">110</a><span class="lean-code">      (t := t - (x i - x j)) (Finset.mem_erase.mpr ⟨hne.symm, hj⟩) hbound</span></div>
+<div class="lean-line" id="L111"><a class="lean-ln" href="#L111">111</a><span class="lean-code">    change relu (x i - w) - relu (x j - w) = _</span></div>
+<div class="lean-line" id="L112"><a class="lean-ln" href="#L112">112</a><span class="lean-code">    rw [hrej, hij, hji']</span></div>
+<div class="lean-line" id="L113"><a class="lean-ln" href="#L113">113</a><span class="lean-code">    simp only [sub_zero]</span></div>
+<div class="lean-line" id="L114"><a class="lean-ln" href="#L114">114</a><span class="lean-code">    rw [hlj, hz]</span></div>
+<div class="lean-line" id="L115"><a class="lean-ln" href="#L115">115</a><span class="lean-code">    ring</span></div>
+<div class="lean-line" id="L116"><a class="lean-ln" href="#L116">116</a><span class="lean-code">  · have hwj : w &lt; x j := lt_of_not_ge hjw</span></div>
+<div class="lean-line" id="L117"><a class="lean-ln" href="#L117">117</a><span class="lean-code">    have hrei : relu (x i - w) = x i - w := by</span></div>
+<div class="lean-line" id="L118"><a class="lean-ln" href="#L118">118</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L119"><a class="lean-ln" href="#L119">119</a><span class="lean-code">      rw [max_eq_right (sub_nonneg.mpr (hwj.trans_le hji).le)]</span></div>
+<div class="lean-line" id="L120"><a class="lean-ln" href="#L120">120</a><span class="lean-code">    have hrej : relu (x j - w) = x j - w := by</span></div>
+<div class="lean-line" id="L121"><a class="lean-ln" href="#L121">121</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L122"><a class="lean-ln" href="#L122">122</a><span class="lean-code">      rw [max_eq_right (sub_nonneg.mpr hwj.le)]</span></div>
+<div class="lean-line" id="L123"><a class="lean-ln" href="#L123">123</a><span class="lean-code">    let z := level (S.erase j) r x t</span></div>
+<div class="lean-line" id="L124"><a class="lean-ln" href="#L124">124</a><span class="lean-code">    have hz : cost (S.erase j) r x z = t := by</span></div>
+<div class="lean-line" id="L125"><a class="lean-ln" href="#L125">125</a><span class="lean-code">      have hs := level_spec (S := S.erase j) (r := r) (x := x) (t := t)</span></div>
+<div class="lean-line" id="L126"><a class="lean-ln" href="#L126">126</a><span class="lean-code">        (Or.inr hr)</span></div>
+<div class="lean-line" id="L127"><a class="lean-ln" href="#L127">127</a><span class="lean-code">      simpa [z, budget, Nat.ne_of_gt hr] using hs</span></div>
+<div class="lean-line" id="L128"><a class="lean-ln" href="#L128">128</a><span class="lean-code">    have hzw : z &lt; w := by</span></div>
+<div class="lean-line" id="L129"><a class="lean-ln" href="#L129">129</a><span class="lean-code">      by_contra hn</span></div>
+<div class="lean-line" id="L130"><a class="lean-ln" href="#L130">130</a><span class="lean-code">      have hm := cost_mono (S := S.erase j) (r := r) (x := x)</span></div>
+<div class="lean-line" id="L131"><a class="lean-ln" href="#L131">131</a><span class="lean-code">        (le_of_not_gt hn)</span></div>
+<div class="lean-line" id="L132"><a class="lean-ln" href="#L132">132</a><span class="lean-code">      rw [hz, cost_erase hj, hw, hrej] at hm</span></div>
+<div class="lean-line" id="L133"><a class="lean-ln" href="#L133">133</a><span class="lean-code">      linarith</span></div>
+<div class="lean-line" id="L134"><a class="lean-ln" href="#L134">134</a><span class="lean-code">    have hzj : z &lt; x j := hzw.trans hwj</span></div>
+<div class="lean-line" id="L135"><a class="lean-ln" href="#L135">135</a><span class="lean-code">    have hzi : z &lt; x i := hzj.trans_le hji</span></div>
+<div class="lean-line" id="L136"><a class="lean-ln" href="#L136">136</a><span class="lean-code">    have hrezi : relu (x i - z) = x i - z := by</span></div>
+<div class="lean-line" id="L137"><a class="lean-ln" href="#L137">137</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L138"><a class="lean-ln" href="#L138">138</a><span class="lean-code">      rw [max_eq_right (sub_nonneg.mpr hzi.le)]</span></div>
+<div class="lean-line" id="L139"><a class="lean-ln" href="#L139">139</a><span class="lean-code">    have hrezj : relu (x j - z) = x j - z := by</span></div>
+<div class="lean-line" id="L140"><a class="lean-ln" href="#L140">140</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L141"><a class="lean-ln" href="#L141">141</a><span class="lean-code">      rw [max_eq_right (sub_nonneg.mpr hzj.le)]</span></div>
+<div class="lean-line" id="L142"><a class="lean-ln" href="#L142">142</a><span class="lean-code">    have hdi : cost (S.erase i) r x z = t - (x i - x j) := by</span></div>
+<div class="lean-line" id="L143"><a class="lean-ln" href="#L143">143</a><span class="lean-code">      rw [cost_erase hi]</span></div>
+<div class="lean-line" id="L144"><a class="lean-ln" href="#L144">144</a><span class="lean-code">      rw [cost_erase hj] at hz</span></div>
+<div class="lean-line" id="L145"><a class="lean-ln" href="#L145">145</a><span class="lean-code">      rw [hrezj] at hz</span></div>
+<div class="lean-line" id="L146"><a class="lean-ln" href="#L146">146</a><span class="lean-code">      rw [hrezi]</span></div>
+<div class="lean-line" id="L147"><a class="lean-ln" href="#L147">147</a><span class="lean-code">      linarith</span></div>
+<div class="lean-line" id="L148"><a class="lean-ln" href="#L148">148</a><span class="lean-code">    have hli : level (S.erase i) r x (t - (x i - x j)) = z :=</span></div>
+<div class="lean-line" id="L149"><a class="lean-ln" href="#L149">149</a><span class="lean-code">      level_eq hr hdi</span></div>
+<div class="lean-line" id="L150"><a class="lean-ln" href="#L150">150</a><span class="lean-code">    change relu (x i - w) - relu (x j - w) = _</span></div>
+<div class="lean-line" id="L151"><a class="lean-ln" href="#L151">151</a><span class="lean-code">    rw [hrei, hrej, hij, hji']</span></div>
+<div class="lean-line" id="L152"><a class="lean-ln" href="#L152">152</a><span class="lean-code">    simp only [sub_zero]</span></div>
+<div class="lean-line" id="L153"><a class="lean-ln" href="#L153">153</a><span class="lean-code">    change x i - w - (x j - w) =</span></div>
+<div class="lean-line" id="L154"><a class="lean-ln" href="#L154">154</a><span class="lean-code">      relu (x i - z) - relu (x j - level (S.erase i) r x (t - (x i - x j)))</span></div>
+<div class="lean-line" id="L155"><a class="lean-ln" href="#L155">155</a><span class="lean-code">    rw [hli]</span></div>
+<div class="lean-line" id="L156"><a class="lean-ln" href="#L156">156</a><span class="lean-code">    change x i - w - (x j - w) = relu (x i - z) - relu (x j - z)</span></div>
+<div class="lean-line" id="L157"><a class="lean-ln" href="#L157">157</a><span class="lean-code">    rw [hrezi, hrezj]</span></div>
+<div class="lean-line" id="L158"><a class="lean-ln" href="#L158">158</a><span class="lean-code">    ring</span></div>
+<div class="lean-line" id="L159"><a class="lean-ln" href="#L159">159</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L160"><a class="lean-ln" href="#L160">160</a><span class="lean-code">private theorem difference_zero_of_le {S : Finset (Fin N)} {i j : Fin N}</span></div>
+<div class="lean-line" id="L161"><a class="lean-ln" href="#L161">161</a><span class="lean-code">    {x : Point N} {t : ℝ} (ht : 0 &lt; t)</span></div>
+<div class="lean-line" id="L162"><a class="lean-ln" href="#L162">162</a><span class="lean-code">    (hi : i ∈ S) (hj : j ∈ S) (hne : i ≠ j) (hji : x j ≤ x i) :</span></div>
+<div class="lean-line" id="L163"><a class="lean-ln" href="#L163">163</a><span class="lean-code">    relu (x i - level S 0 x t) - relu (x j - level S 0 x t) =</span></div>
+<div class="lean-line" id="L164"><a class="lean-ln" href="#L164">164</a><span class="lean-code">      relu (x i - level (S.erase j) 0 x (t - relu (x j - x i))) -</span></div>
+<div class="lean-line" id="L165"><a class="lean-ln" href="#L165">165</a><span class="lean-code">        relu (x j - level (S.erase i) 0 x (t - relu (x i - x j))) := by</span></div>
+<div class="lean-line" id="L166"><a class="lean-ln" href="#L166">166</a><span class="lean-code">  have hij : relu (x j - x i) = 0 := by</span></div>
+<div class="lean-line" id="L167"><a class="lean-ln" href="#L167">167</a><span class="lean-code">    unfold relu</span></div>
+<div class="lean-line" id="L168"><a class="lean-ln" href="#L168">168</a><span class="lean-code">    rw [max_eq_left (sub_nonpos.mpr hji)]</span></div>
+<div class="lean-line" id="L169"><a class="lean-ln" href="#L169">169</a><span class="lean-code">  have hji' : relu (x i - x j) = x i - x j := by</span></div>
+<div class="lean-line" id="L170"><a class="lean-ln" href="#L170">170</a><span class="lean-code">    unfold relu</span></div>
+<div class="lean-line" id="L171"><a class="lean-ln" href="#L171">171</a><span class="lean-code">    rw [max_eq_right (sub_nonneg.mpr hji)]</span></div>
+<div class="lean-line" id="L172"><a class="lean-ln" href="#L172">172</a><span class="lean-code">  let w := level S 0 x t</span></div>
+<div class="lean-line" id="L173"><a class="lean-ln" href="#L173">173</a><span class="lean-code">  have hw : cost S 0 x w = t := by</span></div>
+<div class="lean-line" id="L174"><a class="lean-ln" href="#L174">174</a><span class="lean-code">    have hs := level_spec (S := S) (r := 0) (x := x) (t := t) (Or.inl ⟨i, hi⟩)</span></div>
+<div class="lean-line" id="L175"><a class="lean-ln" href="#L175">175</a><span class="lean-code">    simpa [w, budget, relu, max_eq_right ht.le] using hs</span></div>
+<div class="lean-line" id="L176"><a class="lean-ln" href="#L176">176</a><span class="lean-code">  by_cases hjw : x j ≤ w</span></div>
+<div class="lean-line" id="L177"><a class="lean-ln" href="#L177">177</a><span class="lean-code">  · have hrej : relu (x j - w) = 0 := by</span></div>
+<div class="lean-line" id="L178"><a class="lean-ln" href="#L178">178</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L179"><a class="lean-ln" href="#L179">179</a><span class="lean-code">      rw [max_eq_left (sub_nonpos.mpr hjw)]</span></div>
+<div class="lean-line" id="L180"><a class="lean-ln" href="#L180">180</a><span class="lean-code">    have hdj : cost (S.erase j) 0 x w = t := by</span></div>
+<div class="lean-line" id="L181"><a class="lean-ln" href="#L181">181</a><span class="lean-code">      rw [cost_erase hj, hw, hrej]</span></div>
+<div class="lean-line" id="L182"><a class="lean-ln" href="#L182">182</a><span class="lean-code">      ring</span></div>
+<div class="lean-line" id="L183"><a class="lean-ln" href="#L183">183</a><span class="lean-code">    have hlj : level (S.erase j) 0 x t = w :=</span></div>
+<div class="lean-line" id="L184"><a class="lean-ln" href="#L184">184</a><span class="lean-code">      level_eq_zero ⟨i, Finset.mem_erase.mpr ⟨hne, hi⟩⟩ ht hdj</span></div>
+<div class="lean-line" id="L185"><a class="lean-ln" href="#L185">185</a><span class="lean-code">    have hm := cost_mono (S := S) (r := 0) (x := x) hjw</span></div>
+<div class="lean-line" id="L186"><a class="lean-ln" href="#L186">186</a><span class="lean-code">    have hbound : t - (x i - x j) ≤ cost (S.erase i) 0 x (x j) := by</span></div>
+<div class="lean-line" id="L187"><a class="lean-ln" href="#L187">187</a><span class="lean-code">      rw [cost_erase hi, hji']</span></div>
+<div class="lean-line" id="L188"><a class="lean-ln" href="#L188">188</a><span class="lean-code">      linarith</span></div>
+<div class="lean-line" id="L189"><a class="lean-ln" href="#L189">189</a><span class="lean-code">    have hz := excess_zero (S := S.erase i) (r := 0) (x := x)</span></div>
+<div class="lean-line" id="L190"><a class="lean-ln" href="#L190">190</a><span class="lean-code">      (t := t - (x i - x j)) (Finset.mem_erase.mpr ⟨hne.symm, hj⟩) hbound</span></div>
+<div class="lean-line" id="L191"><a class="lean-ln" href="#L191">191</a><span class="lean-code">    change relu (x i - w) - relu (x j - w) = _</span></div>
+<div class="lean-line" id="L192"><a class="lean-ln" href="#L192">192</a><span class="lean-code">    rw [hrej, hij, hji']</span></div>
+<div class="lean-line" id="L193"><a class="lean-ln" href="#L193">193</a><span class="lean-code">    simp only [sub_zero]</span></div>
+<div class="lean-line" id="L194"><a class="lean-ln" href="#L194">194</a><span class="lean-code">    rw [hlj, hz]</span></div>
+<div class="lean-line" id="L195"><a class="lean-ln" href="#L195">195</a><span class="lean-code">    ring</span></div>
+<div class="lean-line" id="L196"><a class="lean-ln" href="#L196">196</a><span class="lean-code">  · have hwj : w &lt; x j := lt_of_not_ge hjw</span></div>
+<div class="lean-line" id="L197"><a class="lean-ln" href="#L197">197</a><span class="lean-code">    have hrei : relu (x i - w) = x i - w := by</span></div>
+<div class="lean-line" id="L198"><a class="lean-ln" href="#L198">198</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L199"><a class="lean-ln" href="#L199">199</a><span class="lean-code">      rw [max_eq_right (sub_nonneg.mpr (hwj.trans_le hji).le)]</span></div>
+<div class="lean-line" id="L200"><a class="lean-ln" href="#L200">200</a><span class="lean-code">    have hrej : relu (x j - w) = x j - w := by</span></div>
+<div class="lean-line" id="L201"><a class="lean-ln" href="#L201">201</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L202"><a class="lean-ln" href="#L202">202</a><span class="lean-code">      rw [max_eq_right (sub_nonneg.mpr hwj.le)]</span></div>
+<div class="lean-line" id="L203"><a class="lean-ln" href="#L203">203</a><span class="lean-code">    let z := level (S.erase j) 0 x t</span></div>
+<div class="lean-line" id="L204"><a class="lean-ln" href="#L204">204</a><span class="lean-code">    have hz : cost (S.erase j) 0 x z = t := by</span></div>
+<div class="lean-line" id="L205"><a class="lean-ln" href="#L205">205</a><span class="lean-code">      have hs := level_spec (S := S.erase j) (r := 0) (x := x) (t := t)</span></div>
+<div class="lean-line" id="L206"><a class="lean-ln" href="#L206">206</a><span class="lean-code">        (Or.inl ⟨i, Finset.mem_erase.mpr ⟨hne, hi⟩⟩)</span></div>
+<div class="lean-line" id="L207"><a class="lean-ln" href="#L207">207</a><span class="lean-code">      simpa [z, budget, relu, max_eq_right ht.le] using hs</span></div>
+<div class="lean-line" id="L208"><a class="lean-ln" href="#L208">208</a><span class="lean-code">    have hzw : z &lt; w := by</span></div>
+<div class="lean-line" id="L209"><a class="lean-ln" href="#L209">209</a><span class="lean-code">      by_contra hn</span></div>
+<div class="lean-line" id="L210"><a class="lean-ln" href="#L210">210</a><span class="lean-code">      have hm := cost_mono (S := S.erase j) (r := 0) (x := x)</span></div>
+<div class="lean-line" id="L211"><a class="lean-ln" href="#L211">211</a><span class="lean-code">        (le_of_not_gt hn)</span></div>
+<div class="lean-line" id="L212"><a class="lean-ln" href="#L212">212</a><span class="lean-code">      rw [hz, cost_erase hj, hw, hrej] at hm</span></div>
+<div class="lean-line" id="L213"><a class="lean-ln" href="#L213">213</a><span class="lean-code">      linarith</span></div>
+<div class="lean-line" id="L214"><a class="lean-ln" href="#L214">214</a><span class="lean-code">    have hzj : z &lt; x j := hzw.trans hwj</span></div>
+<div class="lean-line" id="L215"><a class="lean-ln" href="#L215">215</a><span class="lean-code">    have hzi : z &lt; x i := hzj.trans_le hji</span></div>
+<div class="lean-line" id="L216"><a class="lean-ln" href="#L216">216</a><span class="lean-code">    have hrezi : relu (x i - z) = x i - z := by</span></div>
+<div class="lean-line" id="L217"><a class="lean-ln" href="#L217">217</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L218"><a class="lean-ln" href="#L218">218</a><span class="lean-code">      rw [max_eq_right (sub_nonneg.mpr hzi.le)]</span></div>
+<div class="lean-line" id="L219"><a class="lean-ln" href="#L219">219</a><span class="lean-code">    have hrezj : relu (x j - z) = x j - z := by</span></div>
+<div class="lean-line" id="L220"><a class="lean-ln" href="#L220">220</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L221"><a class="lean-ln" href="#L221">221</a><span class="lean-code">      rw [max_eq_right (sub_nonneg.mpr hzj.le)]</span></div>
+<div class="lean-line" id="L222"><a class="lean-ln" href="#L222">222</a><span class="lean-code">    have hdi : cost (S.erase i) 0 x z = t - (x i - x j) := by</span></div>
+<div class="lean-line" id="L223"><a class="lean-ln" href="#L223">223</a><span class="lean-code">      rw [cost_erase hi]</span></div>
+<div class="lean-line" id="L224"><a class="lean-ln" href="#L224">224</a><span class="lean-code">      rw [cost_erase hj] at hz</span></div>
+<div class="lean-line" id="L225"><a class="lean-ln" href="#L225">225</a><span class="lean-code">      rw [hrezj] at hz</span></div>
+<div class="lean-line" id="L226"><a class="lean-ln" href="#L226">226</a><span class="lean-code">      rw [hrezi]</span></div>
+<div class="lean-line" id="L227"><a class="lean-ln" href="#L227">227</a><span class="lean-code">      linarith</span></div>
+<div class="lean-line" id="L228"><a class="lean-ln" href="#L228">228</a><span class="lean-code">    have htarget : 0 &lt; t - (x i - x j) := by</span></div>
+<div class="lean-line" id="L229"><a class="lean-ln" href="#L229">229</a><span class="lean-code">      have hterm : relu (x j - z) ≤ ∑ k in S.erase i, relu (x k - z) :=</span></div>
+<div class="lean-line" id="L230"><a class="lean-ln" href="#L230">230</a><span class="lean-code">        Finset.single_le_sum (s := S.erase i) (f := fun k =&gt; relu (x k - z))</span></div>
+<div class="lean-line" id="L231"><a class="lean-ln" href="#L231">231</a><span class="lean-code">          (fun k _ =&gt; le_max_left _ _) (Finset.mem_erase.mpr ⟨hne.symm, hj⟩)</span></div>
+<div class="lean-line" id="L232"><a class="lean-ln" href="#L232">232</a><span class="lean-code">      unfold cost at hdi</span></div>
+<div class="lean-line" id="L233"><a class="lean-ln" href="#L233">233</a><span class="lean-code">      simp only [Nat.cast_zero, zero_mul, sub_zero] at hdi</span></div>
+<div class="lean-line" id="L234"><a class="lean-ln" href="#L234">234</a><span class="lean-code">      rw [hrezj] at hterm</span></div>
+<div class="lean-line" id="L235"><a class="lean-ln" href="#L235">235</a><span class="lean-code">      linarith</span></div>
+<div class="lean-line" id="L236"><a class="lean-ln" href="#L236">236</a><span class="lean-code">    have hli : level (S.erase i) 0 x (t - (x i - x j)) = z :=</span></div>
+<div class="lean-line" id="L237"><a class="lean-ln" href="#L237">237</a><span class="lean-code">      level_eq_zero ⟨j, Finset.mem_erase.mpr ⟨hne.symm, hj⟩⟩ htarget hdi</span></div>
+<div class="lean-line" id="L238"><a class="lean-ln" href="#L238">238</a><span class="lean-code">    change relu (x i - w) - relu (x j - w) = _</span></div>
+<div class="lean-line" id="L239"><a class="lean-ln" href="#L239">239</a><span class="lean-code">    rw [hrei, hrej, hij, hji']</span></div>
+<div class="lean-line" id="L240"><a class="lean-ln" href="#L240">240</a><span class="lean-code">    simp only [sub_zero]</span></div>
+<div class="lean-line" id="L241"><a class="lean-ln" href="#L241">241</a><span class="lean-code">    change x i - w - (x j - w) =</span></div>
+<div class="lean-line" id="L242"><a class="lean-ln" href="#L242">242</a><span class="lean-code">      relu (x i - z) - relu (x j - level (S.erase i) 0 x (t - (x i - x j)))</span></div>
+<div class="lean-line" id="L243"><a class="lean-ln" href="#L243">243</a><span class="lean-code">    rw [hli]</span></div>
+<div class="lean-line" id="L244"><a class="lean-ln" href="#L244">244</a><span class="lean-code">    change x i - w - (x j - w) = relu (x i - z) - relu (x j - z)</span></div>
+<div class="lean-line" id="L245"><a class="lean-ln" href="#L245">245</a><span class="lean-code">    rw [hrezi, hrezj]</span></div>
+<div class="lean-line" id="L246"><a class="lean-ln" href="#L246">246</a><span class="lean-code">    ring</span></div>
+<div class="lean-line" id="L247"><a class="lean-ln" href="#L247">247</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L248"><a class="lean-ln" href="#L248">248</a><span class="lean-code">/-- Deleting either of two positions and charging the comparison to the</span></div>
+<div class="lean-line" id="L249"><a class="lean-ln" href="#L249">249</a><span class="lean-code">budget gives the difference of their water-filling excesses. -/</span></div>
+<div class="lean-line" id="L250"><a class="lean-ln" href="#L250">250</a><span class="lean-code">theorem excess_sub_excess {S : Finset (Fin N)} {i j : Fin N}</span></div>
+<div class="lean-line" id="L251"><a class="lean-ln" href="#L251">251</a><span class="lean-code">    (r : ℕ) (t : Fn N) (hi : i ∈ S) (hj : j ∈ S) (hne : i ≠ j) :</span></div>
+<div class="lean-line" id="L252"><a class="lean-ln" href="#L252">252</a><span class="lean-code">    excess S r i t - excess S r j t =</span></div>
+<div class="lean-line" id="L253"><a class="lean-ln" href="#L253">253</a><span class="lean-code">      excess (S.erase j) r i (t - edge j i) -</span></div>
+<div class="lean-line" id="L254"><a class="lean-ln" href="#L254">254</a><span class="lean-code">        excess (S.erase i) r j (t - edge i j) := by</span></div>
+<div class="lean-line" id="L255"><a class="lean-ln" href="#L255">255</a><span class="lean-code">  funext x</span></div>
+<div class="lean-line" id="L256"><a class="lean-ln" href="#L256">256</a><span class="lean-code">  simp only [excess, Pi.sub_apply, edge]</span></div>
+<div class="lean-line" id="L257"><a class="lean-ln" href="#L257">257</a><span class="lean-code">  cases r with</span></div>
+<div class="lean-line" id="L258"><a class="lean-ln" href="#L258">258</a><span class="lean-code">  | zero =&gt;</span></div>
+<div class="lean-line" id="L259"><a class="lean-ln" href="#L259">259</a><span class="lean-code">      by_cases ht : t x ≤ 0</span></div>
+<div class="lean-line" id="L260"><a class="lean-ln" href="#L260">260</a><span class="lean-code">      · have cost_nonneg (U : Finset (Fin N)) (k : Fin N) :</span></div>
+<div class="lean-line" id="L261"><a class="lean-ln" href="#L261">261</a><span class="lean-code">            0 ≤ cost U 0 x (x k) := by</span></div>
+<div class="lean-line" id="L262"><a class="lean-ln" href="#L262">262</a><span class="lean-code">          unfold cost</span></div>
+<div class="lean-line" id="L263"><a class="lean-ln" href="#L263">263</a><span class="lean-code">          simp only [Nat.cast_zero, zero_mul, sub_zero]</span></div>
+<div class="lean-line" id="L264"><a class="lean-ln" href="#L264">264</a><span class="lean-code">          exact Finset.sum_nonneg fun q _ =&gt; le_max_left _ _</span></div>
+<div class="lean-line" id="L265"><a class="lean-ln" href="#L265">265</a><span class="lean-code">        have hti : t x ≤ cost S 0 x (x i) := ht.trans (cost_nonneg S i)</span></div>
+<div class="lean-line" id="L266"><a class="lean-ln" href="#L266">266</a><span class="lean-code">        have htj : t x ≤ cost S 0 x (x j) := ht.trans (cost_nonneg S j)</span></div>
+<div class="lean-line" id="L267"><a class="lean-ln" href="#L267">267</a><span class="lean-code">        have htji : t x - relu (x j - x i) ≤</span></div>
+<div class="lean-line" id="L268"><a class="lean-ln" href="#L268">268</a><span class="lean-code">            cost (S.erase j) 0 x (x i) := by</span></div>
+<div class="lean-line" id="L269"><a class="lean-ln" href="#L269">269</a><span class="lean-code">          have : t x - relu (x j - x i) ≤ 0 := by</span></div>
+<div class="lean-line" id="L270"><a class="lean-ln" href="#L270">270</a><span class="lean-code">            exact sub_nonpos.mpr (ht.trans (le_max_left 0 (x j - x i)))</span></div>
+<div class="lean-line" id="L271"><a class="lean-ln" href="#L271">271</a><span class="lean-code">          exact this.trans (cost_nonneg (S.erase j) i)</span></div>
+<div class="lean-line" id="L272"><a class="lean-ln" href="#L272">272</a><span class="lean-code">        have htij : t x - relu (x i - x j) ≤</span></div>
+<div class="lean-line" id="L273"><a class="lean-ln" href="#L273">273</a><span class="lean-code">            cost (S.erase i) 0 x (x j) := by</span></div>
+<div class="lean-line" id="L274"><a class="lean-ln" href="#L274">274</a><span class="lean-code">          have : t x - relu (x i - x j) ≤ 0 := by</span></div>
+<div class="lean-line" id="L275"><a class="lean-ln" href="#L275">275</a><span class="lean-code">            exact sub_nonpos.mpr (ht.trans (le_max_left 0 (x i - x j)))</span></div>
+<div class="lean-line" id="L276"><a class="lean-ln" href="#L276">276</a><span class="lean-code">          exact this.trans (cost_nonneg (S.erase i) j)</span></div>
+<div class="lean-line" id="L277"><a class="lean-ln" href="#L277">277</a><span class="lean-code">        have hzi := excess_zero (S := S) (r := 0) (x := x) (t := t x) hi hti</span></div>
+<div class="lean-line" id="L278"><a class="lean-ln" href="#L278">278</a><span class="lean-code">        have hzj := excess_zero (S := S) (r := 0) (x := x) (t := t x) hj htj</span></div>
+<div class="lean-line" id="L279"><a class="lean-ln" href="#L279">279</a><span class="lean-code">        have hzji := excess_zero (S := S.erase j) (r := 0) (x := x)</span></div>
+<div class="lean-line" id="L280"><a class="lean-ln" href="#L280">280</a><span class="lean-code">          (t := t x - relu (x j - x i))</span></div>
+<div class="lean-line" id="L281"><a class="lean-ln" href="#L281">281</a><span class="lean-code">          (Finset.mem_erase.mpr ⟨hne, hi⟩) htji</span></div>
+<div class="lean-line" id="L282"><a class="lean-ln" href="#L282">282</a><span class="lean-code">        have hzij := excess_zero (S := S.erase i) (r := 0) (x := x)</span></div>
+<div class="lean-line" id="L283"><a class="lean-ln" href="#L283">283</a><span class="lean-code">          (t := t x - relu (x i - x j))</span></div>
+<div class="lean-line" id="L284"><a class="lean-ln" href="#L284">284</a><span class="lean-code">          (Finset.mem_erase.mpr ⟨hne.symm, hj⟩) htij</span></div>
+<div class="lean-line" id="L285"><a class="lean-ln" href="#L285">285</a><span class="lean-code">        rw [hzi, hzj, hzji, hzij]</span></div>
+<div class="lean-line" id="L286"><a class="lean-ln" href="#L286">286</a><span class="lean-code">      · have htpos : 0 &lt; t x := lt_of_not_ge ht</span></div>
+<div class="lean-line" id="L287"><a class="lean-ln" href="#L287">287</a><span class="lean-code">        by_cases hji : x j ≤ x i</span></div>
+<div class="lean-line" id="L288"><a class="lean-ln" href="#L288">288</a><span class="lean-code">        · exact difference_zero_of_le htpos hi hj hne hji</span></div>
+<div class="lean-line" id="L289"><a class="lean-ln" href="#L289">289</a><span class="lean-code">        · have hs := difference_zero_of_le htpos hj hi hne.symm (le_of_not_ge hji)</span></div>
+<div class="lean-line" id="L290"><a class="lean-ln" href="#L290">290</a><span class="lean-code">          linarith</span></div>
+<div class="lean-line" id="L291"><a class="lean-ln" href="#L291">291</a><span class="lean-code">  | succ r =&gt;</span></div>
+<div class="lean-line" id="L292"><a class="lean-ln" href="#L292">292</a><span class="lean-code">      by_cases hji : x j ≤ x i</span></div>
+<div class="lean-line" id="L293"><a class="lean-ln" href="#L293">293</a><span class="lean-code">      · exact difference_pos_of_le (by omega) hi hj hne hji</span></div>
+<div class="lean-line" id="L294"><a class="lean-ln" href="#L294">294</a><span class="lean-code">      · have hs := difference_pos_of_le (r := r + 1) (x := x) (t := t x) (by omega)</span></div>
+<div class="lean-line" id="L295"><a class="lean-ln" href="#L295">295</a><span class="lean-code">          hj hi hne.symm (le_of_not_ge hji)</span></div>
+<div class="lean-line" id="L296"><a class="lean-ln" href="#L296">296</a><span class="lean-code">        linarith</span></div>
+<div class="lean-line" id="L297"><a class="lean-ln" href="#L297">297</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L298"><a class="lean-ln" href="#L298">298</a><span class="lean-code">/-- Removing one fixed position trades its water level against the excess at</span></div>
+<div class="lean-line" id="L299"><a class="lean-ln" href="#L299">299</a><span class="lean-code">the adjacent rate. -/</span></div>
+<div class="lean-line" id="L300"><a class="lean-ln" href="#L300">300</a><span class="lean-code">theorem excess_sub_fixed {S : Finset (Fin N)} {i : Fin N}</span></div>
+<div class="lean-line" id="L301"><a class="lean-ln" href="#L301">301</a><span class="lean-code">    (r : ℕ) (t : Fn N) (hi : i ∈ S) :</span></div>
+<div class="lean-line" id="L302"><a class="lean-ln" href="#L302">302</a><span class="lean-code">    excess S (r + 1) i t - fixed S (r + 1) t =</span></div>
+<div class="lean-line" id="L303"><a class="lean-ln" href="#L303">303</a><span class="lean-code">      excess S r i (t + X i) - fixed (S.erase i) (r + 1) t := by</span></div>
+<div class="lean-line" id="L304"><a class="lean-ln" href="#L304">304</a><span class="lean-code">  funext x</span></div>
+<div class="lean-line" id="L305"><a class="lean-ln" href="#L305">305</a><span class="lean-code">  simp only [excess, fixed, Pi.sub_apply, Pi.add_apply, Pi.neg_apply, X,</span></div>
+<div class="lean-line" id="L306"><a class="lean-ln" href="#L306">306</a><span class="lean-code">    sub_neg_eq_add]</span></div>
+<div class="lean-line" id="L307"><a class="lean-ln" href="#L307">307</a><span class="lean-code">  let w := level S (r + 1) x (t x)</span></div>
+<div class="lean-line" id="L308"><a class="lean-ln" href="#L308">308</a><span class="lean-code">  have hw : cost S (r + 1) x w = t x := by</span></div>
+<div class="lean-line" id="L309"><a class="lean-ln" href="#L309">309</a><span class="lean-code">    have hs := level_spec (S := S) (r := r + 1) (x := x) (t := t x)</span></div>
+<div class="lean-line" id="L310"><a class="lean-ln" href="#L310">310</a><span class="lean-code">      (Or.inr (by omega))</span></div>
+<div class="lean-line" id="L311"><a class="lean-ln" href="#L311">311</a><span class="lean-code">    simpa [w, budget] using hs</span></div>
+<div class="lean-line" id="L312"><a class="lean-ln" href="#L312">312</a><span class="lean-code">  by_cases hxi : x i ≤ w</span></div>
+<div class="lean-line" id="L313"><a class="lean-ln" href="#L313">313</a><span class="lean-code">  · have hrei : relu (x i - w) = 0 := by</span></div>
+<div class="lean-line" id="L314"><a class="lean-ln" href="#L314">314</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L315"><a class="lean-ln" href="#L315">315</a><span class="lean-code">      rw [max_eq_left (sub_nonpos.mpr hxi)]</span></div>
+<div class="lean-line" id="L316"><a class="lean-ln" href="#L316">316</a><span class="lean-code">    have hd : cost (S.erase i) (r + 1) x w = t x := by</span></div>
+<div class="lean-line" id="L317"><a class="lean-ln" href="#L317">317</a><span class="lean-code">      rw [cost_erase hi, hw, hrei]</span></div>
+<div class="lean-line" id="L318"><a class="lean-ln" href="#L318">318</a><span class="lean-code">      ring</span></div>
+<div class="lean-line" id="L319"><a class="lean-ln" href="#L319">319</a><span class="lean-code">    have hld : level (S.erase i) (r + 1) x (t x) = w :=</span></div>
+<div class="lean-line" id="L320"><a class="lean-ln" href="#L320">320</a><span class="lean-code">      level_eq (by omega) hd</span></div>
+<div class="lean-line" id="L321"><a class="lean-ln" href="#L321">321</a><span class="lean-code">    have hm := cost_mono (S := S) (r := r + 1) (x := x) hxi</span></div>
+<div class="lean-line" id="L322"><a class="lean-ln" href="#L322">322</a><span class="lean-code">    have hbudget : t x + x i ≤ cost S r x (x i) := by</span></div>
+<div class="lean-line" id="L323"><a class="lean-ln" href="#L323">323</a><span class="lean-code">      rw [cost_rate_succ]</span></div>
+<div class="lean-line" id="L324"><a class="lean-ln" href="#L324">324</a><span class="lean-code">      linarith</span></div>
+<div class="lean-line" id="L325"><a class="lean-ln" href="#L325">325</a><span class="lean-code">    have hz := excess_zero (S := S) (r := r) (x := x)</span></div>
+<div class="lean-line" id="L326"><a class="lean-ln" href="#L326">326</a><span class="lean-code">      (t := t x + x i) hi hbudget</span></div>
+<div class="lean-line" id="L327"><a class="lean-ln" href="#L327">327</a><span class="lean-code">    change relu (x i - w) + w =</span></div>
+<div class="lean-line" id="L328"><a class="lean-ln" href="#L328">328</a><span class="lean-code">      relu (x i - level S r x (t x + x i)) +</span></div>
+<div class="lean-line" id="L329"><a class="lean-ln" href="#L329">329</a><span class="lean-code">        level (S.erase i) (r + 1) x (t x)</span></div>
+<div class="lean-line" id="L330"><a class="lean-ln" href="#L330">330</a><span class="lean-code">    rw [hrei, hld, hz]</span></div>
+<div class="lean-line" id="L331"><a class="lean-ln" href="#L331">331</a><span class="lean-code">  · have hwxi : w &lt; x i := lt_of_not_ge hxi</span></div>
+<div class="lean-line" id="L332"><a class="lean-ln" href="#L332">332</a><span class="lean-code">    have hrei : relu (x i - w) = x i - w := by</span></div>
+<div class="lean-line" id="L333"><a class="lean-ln" href="#L333">333</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L334"><a class="lean-ln" href="#L334">334</a><span class="lean-code">      rw [max_eq_right (sub_nonneg.mpr hwxi.le)]</span></div>
+<div class="lean-line" id="L335"><a class="lean-ln" href="#L335">335</a><span class="lean-code">    let z := level S r x (t x + x i)</span></div>
+<div class="lean-line" id="L336"><a class="lean-ln" href="#L336">336</a><span class="lean-code">    have hz : cost S r x z = t x + x i := by</span></div>
+<div class="lean-line" id="L337"><a class="lean-ln" href="#L337">337</a><span class="lean-code">      cases r with</span></div>
+<div class="lean-line" id="L338"><a class="lean-ln" href="#L338">338</a><span class="lean-code">      | zero =&gt;</span></div>
+<div class="lean-line" id="L339"><a class="lean-ln" href="#L339">339</a><span class="lean-code">          have htarget : 0 &lt; t x + x i := by</span></div>
+<div class="lean-line" id="L340"><a class="lean-ln" href="#L340">340</a><span class="lean-code">            have hterm : relu (x i - w) ≤ ∑ k in S, relu (x k - w) :=</span></div>
+<div class="lean-line" id="L341"><a class="lean-ln" href="#L341">341</a><span class="lean-code">              Finset.single_le_sum (s := S) (f := fun k =&gt; relu (x k - w))</span></div>
+<div class="lean-line" id="L342"><a class="lean-ln" href="#L342">342</a><span class="lean-code">                (fun k _ =&gt; le_max_left _ _) hi</span></div>
+<div class="lean-line" id="L343"><a class="lean-ln" href="#L343">343</a><span class="lean-code">            have hw' := hw</span></div>
+<div class="lean-line" id="L344"><a class="lean-ln" href="#L344">344</a><span class="lean-code">            simp [cost] at hw'</span></div>
+<div class="lean-line" id="L345"><a class="lean-ln" href="#L345">345</a><span class="lean-code">            rw [hrei] at hterm</span></div>
+<div class="lean-line" id="L346"><a class="lean-ln" href="#L346">346</a><span class="lean-code">            linarith</span></div>
+<div class="lean-line" id="L347"><a class="lean-ln" href="#L347">347</a><span class="lean-code">          have hs := level_spec (S := S) (r := 0) (x := x) (t := t x + x i)</span></div>
+<div class="lean-line" id="L348"><a class="lean-ln" href="#L348">348</a><span class="lean-code">            (Or.inl ⟨i, hi⟩)</span></div>
+<div class="lean-line" id="L349"><a class="lean-ln" href="#L349">349</a><span class="lean-code">          simpa [z, budget, relu, max_eq_right htarget.le] using hs</span></div>
+<div class="lean-line" id="L350"><a class="lean-ln" href="#L350">350</a><span class="lean-code">      | succ r =&gt;</span></div>
+<div class="lean-line" id="L351"><a class="lean-ln" href="#L351">351</a><span class="lean-code">          have hs := level_spec (S := S) (r := r + 1) (x := x)</span></div>
+<div class="lean-line" id="L352"><a class="lean-ln" href="#L352">352</a><span class="lean-code">            (t := t x + x i) (Or.inr (by omega))</span></div>
+<div class="lean-line" id="L353"><a class="lean-ln" href="#L353">353</a><span class="lean-code">          simpa [z, budget] using hs</span></div>
+<div class="lean-line" id="L354"><a class="lean-ln" href="#L354">354</a><span class="lean-code">    have hzw : z &lt; w := by</span></div>
+<div class="lean-line" id="L355"><a class="lean-ln" href="#L355">355</a><span class="lean-code">      by_contra hn</span></div>
+<div class="lean-line" id="L356"><a class="lean-ln" href="#L356">356</a><span class="lean-code">      have hm := cost_mono (S := S) (r := r) (x := x) (le_of_not_gt hn)</span></div>
+<div class="lean-line" id="L357"><a class="lean-ln" href="#L357">357</a><span class="lean-code">      rw [hz, cost_rate_succ, hw] at hm</span></div>
+<div class="lean-line" id="L358"><a class="lean-ln" href="#L358">358</a><span class="lean-code">      linarith</span></div>
+<div class="lean-line" id="L359"><a class="lean-ln" href="#L359">359</a><span class="lean-code">    have hzxi : z &lt; x i := hzw.trans hwxi</span></div>
+<div class="lean-line" id="L360"><a class="lean-ln" href="#L360">360</a><span class="lean-code">    have hrezi : relu (x i - z) = x i - z := by</span></div>
+<div class="lean-line" id="L361"><a class="lean-ln" href="#L361">361</a><span class="lean-code">      unfold relu</span></div>
+<div class="lean-line" id="L362"><a class="lean-ln" href="#L362">362</a><span class="lean-code">      rw [max_eq_right (sub_nonneg.mpr hzxi.le)]</span></div>
+<div class="lean-line" id="L363"><a class="lean-ln" href="#L363">363</a><span class="lean-code">    have hd : cost (S.erase i) (r + 1) x z = t x := by</span></div>
+<div class="lean-line" id="L364"><a class="lean-ln" href="#L364">364</a><span class="lean-code">      rw [cost_erase hi]</span></div>
+<div class="lean-line" id="L365"><a class="lean-ln" href="#L365">365</a><span class="lean-code">      have hrate := cost_rate_succ S r x z</span></div>
+<div class="lean-line" id="L366"><a class="lean-ln" href="#L366">366</a><span class="lean-code">      linarith</span></div>
+<div class="lean-line" id="L367"><a class="lean-ln" href="#L367">367</a><span class="lean-code">    have hld : level (S.erase i) (r + 1) x (t x) = z :=</span></div>
+<div class="lean-line" id="L368"><a class="lean-ln" href="#L368">368</a><span class="lean-code">      level_eq (by omega) hd</span></div>
+<div class="lean-line" id="L369"><a class="lean-ln" href="#L369">369</a><span class="lean-code">    change relu (x i - w) + w =</span></div>
+<div class="lean-line" id="L370"><a class="lean-ln" href="#L370">370</a><span class="lean-code">      relu (x i - z) + level (S.erase i) (r + 1) x (t x)</span></div>
+<div class="lean-line" id="L371"><a class="lean-ln" href="#L371">371</a><span class="lean-code">    rw [hrei, hrezi, hld]</span></div>
+<div class="lean-line" id="L372"><a class="lean-ln" href="#L372">372</a><span class="lean-code">    ring</span></div>
+<div class="lean-line" id="L373"><a class="lean-ln" href="#L373">373</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L374"><a class="lean-ln" href="#L374">374</a><span class="lean-code">end</span></div>
+<div class="lean-line" id="L375"><a class="lean-ln" href="#L375">375</a><span class="lean-code">end MaxCaterpillar.Exponential</span></div>
+</div>
+</main>
+<footer><a href="https://jakob-paul-zimmermann.com/">Jakob Paul Zimmermann</a> · Lean 4 formalization in <code>MaxCaterpillar/Exponential/</code></footer>
+</body>
+</html>

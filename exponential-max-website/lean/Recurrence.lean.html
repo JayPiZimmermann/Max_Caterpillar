@@ -1,0 +1,137 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Recurrence.lean · Unrolling the Maximum: Exponential Width in Two Hidden ReLU Layers</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='6' fill='%23176b52'/%3E%3Cpath d='M4 23H15L27 8' fill='none' stroke='white' stroke-width='3'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="../assets/katex.min.css">
+<link rel="stylesheet" href="../assets/tutorial.css">
+</head>
+<body id="top">
+<a class="skip" href="#article">Skip to source</a>
+<header class="masthead"><a class="site" href="../exponential-max-tutorial.html">Unrolling the Maximum: Exponential Width in Two Hidden ReLU Layers</a>
+<a class="author" href="https://jakob-paul-zimmermann.com/">Jakob Paul Zimmermann</a></header>
+<nav class="site-nav" aria-label="Site navigation">
+<button type="button" class="menu-toggle" aria-expanded="false" aria-controls="chapters">Menu</button>
+<div id="chapters"><a href="../exponential-max-tutorial.html">Strategy &amp; binomial reduction</a><a href="../exponential-max-unrolling.html">Unrolling one <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:0.8333em;vertical-align:-0.15em;"></span><span class="mord"><span class="mord mathnormal" style="margin-right:0.13889em;">W</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.1389em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span></span></span></span></a><a href="../exponential-max-counting.html">Counting <span class="katex"><span class="katex-html" aria-hidden="true"><span class="base"><span class="strut" style="height:1em;vertical-align:-0.25em;"></span><span class="mord">∣</span><span class="mord"><span class="mord mathnormal" style="margin-right:0.22222em;">V</span><span class="msupsub"><span class="vlist-t vlist-t2"><span class="vlist-r"><span class="vlist" style="height:0.3283em;"><span style="top:-2.55em;margin-left:-0.2222em;margin-right:0.05em;"><span class="pstrut" style="height:2.7em;"></span><span class="sizing reset-size6 size3 mtight"><span class="mord mathnormal mtight">L</span></span></span></span><span class="vlist-s">​</span></span><span class="vlist-r"><span class="vlist" style="height:0.15em;"><span></span></span></span></span></span></span><span class="mord">∣</span></span></span></span></a><a href="../exponential-max-lean.html">Lean 4 &amp; AI disclosure</a></div>
+</nav>
+<main id="article">
+<h1><code>MaxCaterpillar/Exponential/Recurrence.lean</code></h1>
+<p class="lede">110 lines · sorry-free Lean 4 source (<a href="../exponential-max-lean.html">← Chapter IV module index</a>)</p>
+<div class="lean-src-box">
+<div class="lean-line" id="L1"><a class="lean-ln" href="#L1">1</a><span class="lean-code">import MaxCaterpillar.Exponential.Pack</span></div>
+<div class="lean-line" id="L2"><a class="lean-ln" href="#L2">2</a><span class="lean-code">import MaxCaterpillar.Exponential.Average</span></div>
+<div class="lean-line" id="L3"><a class="lean-ln" href="#L3">3</a><span class="lean-code">import MaxCaterpillar.Exponential.Difference</span></div>
+<div class="lean-line" id="L4"><a class="lean-ln" href="#L4">4</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L5"><a class="lean-ln" href="#L5">5</a><span class="lean-code">open BigOperators</span></div>
+<div class="lean-line" id="L6"><a class="lean-ln" href="#L6">6</a><span class="lean-code">namespace MaxCaterpillar.Exponential</span></div>
+<div class="lean-line" id="L7"><a class="lean-ln" href="#L7">7</a><span class="lean-code">noncomputable section</span></div>
+<div class="lean-line" id="L8"><a class="lean-ln" href="#L8">8</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L9"><a class="lean-ln" href="#L9">9</a><span class="lean-code">variable {N : ℕ}</span></div>
+<div class="lean-line" id="L10"><a class="lean-ln" href="#L10">10</a><span class="lean-code">private theorem telescope {α : Type} (w : List α) (F : α → Fn N)</span></div>
+<div class="lean-line" id="L11"><a class="lean-ln" href="#L11">11</a><span class="lean-code">    (W : Submodule ℚ (Fn N))</span></div>
+<div class="lean-line" id="L12"><a class="lean-ln" href="#L12">12</a><span class="lean-code">    (h : ∀ p i j q, w = p ++ i :: j :: q → F i - F j ∈ W) :</span></div>
+<div class="lean-line" id="L13"><a class="lean-ln" href="#L13">13</a><span class="lean-code">    ∀ i ∈ w, ∀ j ∈ w, F i - F j ∈ W := by</span></div>
+<div class="lean-line" id="L14"><a class="lean-ln" href="#L14">14</a><span class="lean-code">  induction w with</span></div>
+<div class="lean-line" id="L15"><a class="lean-ln" href="#L15">15</a><span class="lean-code">  | nil =&gt; simp</span></div>
+<div class="lean-line" id="L16"><a class="lean-ln" href="#L16">16</a><span class="lean-code">  | cons a l ih =&gt;</span></div>
+<div class="lean-line" id="L17"><a class="lean-ln" href="#L17">17</a><span class="lean-code">    have ht := ih (fun p i j q e =&gt; h (a :: p) i j q (by rw [e]; rfl))</span></div>
+<div class="lean-line" id="L18"><a class="lean-ln" href="#L18">18</a><span class="lean-code">    have ha : ∀ b ∈ l, F a - F b ∈ W := by</span></div>
+<div class="lean-line" id="L19"><a class="lean-ln" href="#L19">19</a><span class="lean-code">      intro b hb</span></div>
+<div class="lean-line" id="L20"><a class="lean-ln" href="#L20">20</a><span class="lean-code">      cases l with</span></div>
+<div class="lean-line" id="L21"><a class="lean-ln" href="#L21">21</a><span class="lean-code">      | nil =&gt; cases hb</span></div>
+<div class="lean-line" id="L22"><a class="lean-ln" href="#L22">22</a><span class="lean-code">      | cons c m =&gt;</span></div>
+<div class="lean-line" id="L23"><a class="lean-ln" href="#L23">23</a><span class="lean-code">        simpa using W.add_mem (h [] a c m rfl) (ht c (by simp) b hb)</span></div>
+<div class="lean-line" id="L24"><a class="lean-ln" href="#L24">24</a><span class="lean-code">    intro i hi j hj</span></div>
+<div class="lean-line" id="L25"><a class="lean-ln" href="#L25">25</a><span class="lean-code">    rcases List.mem_cons.mp hi with rfl | hi₁ &lt;;&gt; rcases List.mem_cons.mp hj with rfl | hj₁</span></div>
+<div class="lean-line" id="L26"><a class="lean-ln" href="#L26">26</a><span class="lean-code">    · simp</span></div>
+<div class="lean-line" id="L27"><a class="lean-ln" href="#L27">27</a><span class="lean-code">    · exact ha _ hj₁</span></div>
+<div class="lean-line" id="L28"><a class="lean-ln" href="#L28">28</a><span class="lean-code">    · simpa using W.neg_mem (ha _ hi₁)</span></div>
+<div class="lean-line" id="L29"><a class="lean-ln" href="#L29">29</a><span class="lean-code">    · exact ht _ hi₁ _ hj₁</span></div>
+<div class="lean-line" id="L30"><a class="lean-ln" href="#L30">30</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L31"><a class="lean-ln" href="#L31">31</a><span class="lean-code">private theorem remove {p q : List (Fin N)} {i : Fin N}</span></div>
+<div class="lean-line" id="L32"><a class="lean-ln" href="#L32">32</a><span class="lean-code">    (h : (p ++ i :: q).Nodup) :</span></div>
+<div class="lean-line" id="L33"><a class="lean-ln" href="#L33">33</a><span class="lean-code">    (p ++ q).Nodup ∧ (p ++ i :: q).toFinset.erase i = (p ++ q).toFinset := by</span></div>
+<div class="lean-line" id="L34"><a class="lean-ln" href="#L34">34</a><span class="lean-code">  have hd := List.nodup_append.mp h</span></div>
+<div class="lean-line" id="L35"><a class="lean-ln" href="#L35">35</a><span class="lean-code">  have hp : i ∉ p.toFinset := fun hi =&gt;</span></div>
+<div class="lean-line" id="L36"><a class="lean-ln" href="#L36">36</a><span class="lean-code">    hd.2.2 (List.mem_toFinset.mp hi) (by simp)</span></div>
+<div class="lean-line" id="L37"><a class="lean-ln" href="#L37">37</a><span class="lean-code">  have hq : i ∉ q.toFinset := fun hi =&gt;</span></div>
+<div class="lean-line" id="L38"><a class="lean-ln" href="#L38">38</a><span class="lean-code">    (List.nodup_cons.mp hd.2.1).1 (List.mem_toFinset.mp hi)</span></div>
+<div class="lean-line" id="L39"><a class="lean-ln" href="#L39">39</a><span class="lean-code">  constructor</span></div>
+<div class="lean-line" id="L40"><a class="lean-ln" href="#L40">40</a><span class="lean-code">  · exact h.sublist ((List.Sublist.cons i (List.Sublist.refl q)).append_left p)</span></div>
+<div class="lean-line" id="L41"><a class="lean-ln" href="#L41">41</a><span class="lean-code">  · rw [List.toFinset_append, List.toFinset_cons, Finset.erase_union_distrib,</span></div>
+<div class="lean-line" id="L42"><a class="lean-ln" href="#L42">42</a><span class="lean-code">      Finset.erase_insert hq, Finset.erase_eq_of_not_mem hp, List.toFinset_append]</span></div>
+<div class="lean-line" id="L43"><a class="lean-ln" href="#L43">43</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L44"><a class="lean-ln" href="#L44">44</a><span class="lean-code">/-- At each step either one ordinary root is removed or the rate drops by one.</span></div>
+<div class="lean-line" id="L45"><a class="lean-ln" href="#L45">45</a><span class="lean-code">Differences along the list suffice to recover all the excesses and, at</span></div>
+<div class="lean-line" id="L46"><a class="lean-ln" href="#L46">46</a><span class="lean-code">positive rate, the negative of the level. -/</span></div>
+<div class="lean-line" id="L47"><a class="lean-ln" href="#L47">47</a><span class="lean-code">theorem Pack.expand (u : Fn N) (W : Submodule ℚ (Fn N)) (hsh : shallow N ≤ W)</span></div>
+<div class="lean-line" id="L48"><a class="lean-ln" href="#L48">48</a><span class="lean-code">    (L : List (Fin N)) (R : ℕ)</span></div>
+<div class="lean-line" id="L49"><a class="lean-ln" href="#L49">49</a><span class="lean-code">    (hW : ∀ g, Has .forest L R g → (fun x =&gt; relu ((u + g) x)) ∈ W)</span></div>
+<div class="lean-line" id="L50"><a class="lean-ln" href="#L50">50</a><span class="lean-code">    {w : List (Fin N)} {k r : ℕ} {f : Fn N}</span></div>
+<div class="lean-line" id="L51"><a class="lean-ln" href="#L51">51</a><span class="lean-code">    (h : Pack w L k f) (hn : w.Nodup) (hk : k + r = R) (ht : u + f ∈ W) :</span></div>
+<div class="lean-line" id="L52"><a class="lean-ln" href="#L52">52</a><span class="lean-code">    (∀ i ∈ w.toFinset, excess w.toFinset r i (u + f) ∈ W) ∧</span></div>
+<div class="lean-line" id="L53"><a class="lean-ln" href="#L53">53</a><span class="lean-code">      (r ≠ 0 → fixed w.toFinset r (u + f) ∈ W) := by</span></div>
+<div class="lean-line" id="L54"><a class="lean-ln" href="#L54">54</a><span class="lean-code">  classical</span></div>
+<div class="lean-line" id="L55"><a class="lean-ln" href="#L55">55</a><span class="lean-code">  suffices ∀ d : ℕ, ∀ {w : List (Fin N)} {k r : ℕ} {f : Fn N},</span></div>
+<div class="lean-line" id="L56"><a class="lean-ln" href="#L56">56</a><span class="lean-code">      w.length + r = d → Pack w L k f → w.Nodup → k + r = R → u + f ∈ W →</span></div>
+<div class="lean-line" id="L57"><a class="lean-ln" href="#L57">57</a><span class="lean-code">      (∀ i ∈ w.toFinset, excess w.toFinset r i (u + f) ∈ W) ∧</span></div>
+<div class="lean-line" id="L58"><a class="lean-ln" href="#L58">58</a><span class="lean-code">        (r ≠ 0 → fixed w.toFinset r (u + f) ∈ W) from this _ rfl h hn hk ht</span></div>
+<div class="lean-line" id="L59"><a class="lean-ln" href="#L59">59</a><span class="lean-code">  intro d</span></div>
+<div class="lean-line" id="L60"><a class="lean-ln" href="#L60">60</a><span class="lean-code">  induction d using Nat.strong_induction_on with</span></div>
+<div class="lean-line" id="L61"><a class="lean-ln" href="#L61">61</a><span class="lean-code">  | h d ih =&gt;</span></div>
+<div class="lean-line" id="L62"><a class="lean-ln" href="#L62">62</a><span class="lean-code">    intro w k r f hd h hn hk ht</span></div>
+<div class="lean-line" id="L63"><a class="lean-ln" href="#L63">63</a><span class="lean-code">    let F (i : Fin N) := excess w.toFinset r i (u + f)</span></div>
+<div class="lean-line" id="L64"><a class="lean-ln" href="#L64">64</a><span class="lean-code">    have pair : ∀ p i j q, w = p ++ i :: j :: q → F i - F j ∈ W := by</span></div>
+<div class="lean-line" id="L65"><a class="lean-ln" href="#L65">65</a><span class="lean-code">      intro p i j q he</span></div>
+<div class="lean-line" id="L66"><a class="lean-ln" href="#L66">66</a><span class="lean-code">      dsimp [F]</span></div>
+<div class="lean-line" id="L67"><a class="lean-ln" href="#L67">67</a><span class="lean-code">      subst w</span></div>
+<div class="lean-line" id="L68"><a class="lean-ln" href="#L68">68</a><span class="lean-code">      have hi : i ∈ (p ++ i :: j :: q).toFinset := by simp</span></div>
+<div class="lean-line" id="L69"><a class="lean-ln" href="#L69">69</a><span class="lean-code">      have hj : j ∈ (p ++ i :: j :: q).toFinset := by simp</span></div>
+<div class="lean-line" id="L70"><a class="lean-ln" href="#L70">70</a><span class="lean-code">      have hne : i ≠ j := by</span></div>
+<div class="lean-line" id="L71"><a class="lean-ln" href="#L71">71</a><span class="lean-code">        have hno := (List.nodup_cons.mp (List.nodup_append.mp hn).2.1).1</span></div>
+<div class="lean-line" id="L72"><a class="lean-ln" href="#L72">72</a><span class="lean-code">        exact fun hij =&gt; hno (by simp [hij])</span></div>
+<div class="lean-line" id="L73"><a class="lean-ln" href="#L73">73</a><span class="lean-code">      rw [excess_sub_excess r _ hi hj hne]</span></div>
+<div class="lean-line" id="L74"><a class="lean-ln" href="#L74">74</a><span class="lean-code">      obtain ⟨hl,el⟩ := remove (p := p ++ [i]) (q := q) (i := j) (by simpa using hn)</span></div>
+<div class="lean-line" id="L75"><a class="lean-ln" href="#L75">75</a><span class="lean-code">      simp only [List.append_assoc, List.singleton_append] at hl el</span></div>
+<div class="lean-line" id="L76"><a class="lean-ln" href="#L76">76</a><span class="lean-code">      obtain ⟨hr,er⟩ := remove hn</span></div>
+<div class="lean-line" id="L77"><a class="lean-ln" href="#L77">77</a><span class="lean-code">      rw [el, er, add_sub_assoc, add_sub_assoc]</span></div>
+<div class="lean-line" id="L78"><a class="lean-ln" href="#L78">78</a><span class="lean-code">      have hleft := ih ((p ++ i :: q).length + r) (by simp at hd ⊢; omega)</span></div>
+<div class="lean-line" id="L79"><a class="lean-ln" href="#L79">79</a><span class="lean-code">        rfl h.left hl hk (by rw [← add_sub_assoc]; exact W.sub_mem ht (hsh (hinge_mem j i)))</span></div>
+<div class="lean-line" id="L80"><a class="lean-ln" href="#L80">80</a><span class="lean-code">      have hright := ih ((p ++ j :: q).length + r) (by simp at hd ⊢; omega)</span></div>
+<div class="lean-line" id="L81"><a class="lean-ln" href="#L81">81</a><span class="lean-code">        rfl h.right hr hk (by rw [← add_sub_assoc]; exact W.sub_mem ht (hsh (hinge_mem i j)))</span></div>
+<div class="lean-line" id="L82"><a class="lean-ln" href="#L82">82</a><span class="lean-code">      exact W.sub_mem (hleft.1 i (by simp)) (hright.1 j (by simp))</span></div>
+<div class="lean-line" id="L83"><a class="lean-ln" href="#L83">83</a><span class="lean-code">    have allPairs := telescope w F W pair</span></div>
+<div class="lean-line" id="L84"><a class="lean-ln" href="#L84">84</a><span class="lean-code">    refine recover _ _ _ W ht ?_ ?_ ?_</span></div>
+<div class="lean-line" id="L85"><a class="lean-ln" href="#L85">85</a><span class="lean-code">    · intro hr</span></div>
+<div class="lean-line" id="L86"><a class="lean-ln" href="#L86">86</a><span class="lean-code">      have he : k = R := by omega</span></div>
+<div class="lean-line" id="L87"><a class="lean-ln" href="#L87">87</a><span class="lean-code">      exact hW f (he ▸ h.finish)</span></div>
+<div class="lean-line" id="L88"><a class="lean-ln" href="#L88">88</a><span class="lean-code">    · exact fun i hi j hj =&gt; allPairs i (List.mem_toFinset.mp hi) j (List.mem_toFinset.mp hj)</span></div>
+<div class="lean-line" id="L89"><a class="lean-ln" href="#L89">89</a><span class="lean-code">    · intro hr i hi</span></div>
+<div class="lean-line" id="L90"><a class="lean-ln" href="#L90">90</a><span class="lean-code">      obtain ⟨p,j,hw⟩ := (List.eq_nil_or_concat w).resolve_left (by</span></div>
+<div class="lean-line" id="L91"><a class="lean-ln" href="#L91">91</a><span class="lean-code">        intro he; simp [he] at hi)</span></div>
+<div class="lean-line" id="L92"><a class="lean-ln" href="#L92">92</a><span class="lean-code">      have hdif : excess w.toFinset r i (u + f) - excess w.toFinset r j (u + f) ∈ W :=</span></div>
+<div class="lean-line" id="L93"><a class="lean-ln" href="#L93">93</a><span class="lean-code">        allPairs i (List.mem_toFinset.mp hi) j (by simp [hw])</span></div>
+<div class="lean-line" id="L94"><a class="lean-ln" href="#L94">94</a><span class="lean-code">      suffices he : excess w.toFinset r j (u + f) - fixed w.toFinset r (u + f) ∈ W by</span></div>
+<div class="lean-line" id="L95"><a class="lean-ln" href="#L95">95</a><span class="lean-code">        simpa using W.add_mem hdif he</span></div>
+<div class="lean-line" id="L96"><a class="lean-ln" href="#L96">96</a><span class="lean-code">      subst w</span></div>
+<div class="lean-line" id="L97"><a class="lean-ln" href="#L97">97</a><span class="lean-code">      cases r with</span></div>
+<div class="lean-line" id="L98"><a class="lean-ln" href="#L98">98</a><span class="lean-code">      | zero =&gt; contradiction</span></div>
+<div class="lean-line" id="L99"><a class="lean-ln" href="#L99">99</a><span class="lean-code">      | succ r =&gt;</span></div>
+<div class="lean-line" id="L100"><a class="lean-ln" href="#L100">100</a><span class="lean-code">        rw [excess_sub_fixed r _ (by simp : j ∈ (p ++ [j]).toFinset), add_assoc]</span></div>
+<div class="lean-line" id="L101"><a class="lean-ln" href="#L101">101</a><span class="lean-code">        have hl := ih ((p ++ [j]).length + r) (by omega)</span></div>
+<div class="lean-line" id="L102"><a class="lean-ln" href="#L102">102</a><span class="lean-code">          rfl h.mark hn (by omega) (by rw [← add_assoc]; exact W.add_mem ht (hsh (coord_mem j)))</span></div>
+<div class="lean-line" id="L103"><a class="lean-ln" href="#L103">103</a><span class="lean-code">        obtain ⟨hp,he⟩ := remove hn</span></div>
+<div class="lean-line" id="L104"><a class="lean-ln" href="#L104">104</a><span class="lean-code">        rw [List.append_nil] at hp he</span></div>
+<div class="lean-line" id="L105"><a class="lean-ln" href="#L105">105</a><span class="lean-code">        rw [he]</span></div>
+<div class="lean-line" id="L106"><a class="lean-ln" href="#L106">106</a><span class="lean-code">        have hd' := ih (p.length + (r+1)) (by simp at hd; omega) rfl h.drop hp hk ht</span></div>
+<div class="lean-line" id="L107"><a class="lean-ln" href="#L107">107</a><span class="lean-code">        exact W.sub_mem (hl.1 j (by simp)) (hd'.2 (by omega))</span></div>
+<div class="lean-line" id="L108"><a class="lean-ln" href="#L108">108</a><span class="lean-code"> </span></div>
+<div class="lean-line" id="L109"><a class="lean-ln" href="#L109">109</a><span class="lean-code">end</span></div>
+<div class="lean-line" id="L110"><a class="lean-ln" href="#L110">110</a><span class="lean-code">end MaxCaterpillar.Exponential</span></div>
+</div>
+</main>
+<footer><a href="https://jakob-paul-zimmermann.com/">Jakob Paul Zimmermann</a> · Lean 4 formalization in <code>MaxCaterpillar/Exponential/</code></footer>
+</body>
+</html>
