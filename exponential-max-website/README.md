@@ -1,6 +1,6 @@
 # Unrolling the Maximum: Exponential Width in Two Hidden ReLU Layers — Interactive Website
 
-Self-contained static proof exposition and interactive formula unroller accompanying the Lean 4 formalization in `MaxCaterpillar/Exponential/`.
+Self-contained static proof exposition and interactive formula unroller accompanying the Lean 4 formalization in [`MaxCaterpillar/Exponential/`](https://github.com/JayPiZimmermann/Max_Caterpillar/tree/main/MaxCaterpillar/Exponential).
 
 ## Requirements
 
@@ -29,4 +29,4 @@ Upload or point any static hosting provider directly at this directory (build co
 - `exponential-max-tutorial.html` — **Chapter I:** Strategy, inclusion–exclusion over subset averages, and binomial reduction to a single subset $L$ (with staged unrolling animation).
 - `exponential-max-unrolling.html` — **Chapter II:** Implicit fixed-point equation, five equation-unrolling rules, and the two-mode exact-rational interactive formula unroller.
 - `exponential-max-counting.html` — **Chapter III:** Structure of $t(x)$ at $r = 0$, elementary $2^{O(N)}$ width bound, escape from the $|[N] \setminus L|!$ blow-up, and properties behind base $8.8183$.
-- `exponential-max-lean.html` & `lean/*.lean.html` — **Chapter IV:** Module-by-module Lean 4 guide, line-anchored source viewers, and AI disclosure.
+- `exponential-max-lean.html` — **Chapter IV:** Module-by-module Lean 4 guide linking directly to the public GitHub repository, and AI disclosure.
