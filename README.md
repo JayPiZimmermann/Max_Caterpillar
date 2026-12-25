@@ -26,6 +26,9 @@ weights).
 
 ## Interactive proof exposition website
 
+- **Live deployment:** <https://exponential-max.fly.dev/exponential-max-tutorial.html>
+- **Static source directory:** [`exponential-max-website/`](exponential-max-website/)
+
 A standalone, zero-dependency interactive website presenting the construction
 and proof lives in [`exponential-max-website/`](exponential-max-website/):
 
@@ -141,6 +144,12 @@ import MaxCaterpillar.Exponential.Main
 #check MaxCaterpillar.exponential_max
 #print axioms MaxCaterpillar.exponential_max
 ```
+
+A self-contained Lean `v4.37.1` (`module`-enabled, `lake comparator` /
+`nanoda_bin` / `con-ron` verified) bundle for the
+[Palomar Registry of Lean-Verified Mathematics](https://palomar-registry.org/)
+is published on the standalone branch
+[`palomar/exponential-max`](https://github.com/JayPiZimmermann/Max_Caterpillar/tree/palomar/exponential-max).
 
 ## Provenance and related formalizations in this repository
 
