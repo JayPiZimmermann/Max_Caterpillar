@@ -1701,7 +1701,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MaxExpEngi
       html.push('<div class="u-iff-card' + (isDone ? ' is-done' : '') + '">');
       html.push('<div class="u-plugged-gray">' +
         '<div class="u-def-math">' + graySpans.join('') + '</div>' +
-        '<span class="u-plugged-note">' + texSpan(w1Colored + ':\\; d=' + N + ',\\; S=' + setSTex + ',\\; r=' + r0 + ',\\; t=' + tLMinusTex) + '</span>' +
+        '<span class="u-plugged-note">' + texSpan(w1Colored + ':\\; d=' + N + ',\\; S=' + setSTex + ',\\; r=' + r0 + ',\\; t=' + tLMinusTex) + ' &ensp;·&ensp; initial Sub-w (&times;' + N + ') below</span>' +
         '</div>');
 
       html.push('<div class="u-live-eq">');
@@ -1776,7 +1776,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MaxExpEngi
             defaultInspectHtml = '<strong>Step ' + st.stepsCount + ':</strong> Applied <strong>' + phaseMeta[st.lastAction.kind].btnPrefix + '</strong> on <span class="w-chip" style="' + styleVarsFor(am) + '">w<sub>' + am.id + '</sub></span> (' + texSpan(formatWDefTex(am)) + ').';
           }
         } else {
-          defaultInspectHtml = '<strong>Smart Unrolling Mode:</strong> All terms with the same ' + texSpan('w_k') + ' share a color and stand together. Click a color\'s Add-Sub, Drop, or Sub button to transform all terms of that color at once.';
+          defaultInspectHtml = '<strong>Smart Unrolling Mode (starting after initial <span class="rule-pill">Sub-w</span> &times; ' + N + '):</strong> All terms with the same ' + texSpan('w_k') + ' share a color and stand together. Click a color\'s Add-Sub, Drop, or Sub button to transform all terms of that color at once.';
         }
       } else {
         if (st.lastAction && st.lastAction.kind === 'UnrollRandom') {
@@ -1787,7 +1787,7 @@ if (typeof module !== 'undefined' && module.exports) module.exports = MaxExpEngi
             : '';
           defaultInspectHtml = '<strong>Step ' + st.stepsCount + pv + ':</strong> ' + formatArbPreviewHtml(st, st.lastAction.box);
         } else {
-          defaultInspectHtml = '<strong>Arbitrary / Random Unrolling Mode:</strong> Click any box directly, or hit <strong>Unroll (random rules) ↻</strong> repeatedly—each run picks random box and coordinate orders, landing on different valid depth-2 formulas for ' + texSpan('W_L') + ' that you can compare directly against Smart Unrolling\'s <strong>' + smSum.neurons.length + '</strong> neurons.';
+          defaultInspectHtml = '<strong>Arbitrary / Random Unrolling Mode (starting after initial <span class="rule-pill">Sub-w</span> &times; ' + N + '):</strong> Click any box directly, or hit <strong>Unroll (random rules) ↻</strong> repeatedly—each run picks random box and coordinate orders, landing on different valid depth-2 formulas for ' + texSpan('W_L') + ' that you can compare directly against Smart Unrolling\'s <strong>' + smSum.neurons.length + '</strong> neurons.';
         }
       }
       html.push('<div class="u-inspector" id="uw-inspector">' + defaultInspectHtml + '</div>');
