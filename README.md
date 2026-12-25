@@ -1,127 +1,112 @@
-# A caterpillar construction for MAX with two hidden layers
+# Exact MAX with two hidden ReLU layers
 
-This repository formalizes in Lean 4 an explicit two-hidden-layer ReLU
-representation, with rational weights and zero biases, of
+For every positive integer $N$, a network with two hidden ReLU layers
+computes $\max_{1\le i\le N} x_i$ exactly on all of $\mathbb R^N$.
+All weights are rational, all biases are zero, and the output is linear.
+The network has no skip connections.
 
-$$
-\operatorname{MAX}_N(x)=\max_{0\le i<N}x_i
-$$
-
-for every positive arity. It also formalizes the Wang–Sun representation of continuous piecewise
-affine functions by maxima and the resulting two-hidden-layer networks for
-all such functions.
-
-The network model is the ordinary
-affine/ReLU/affine/ReLU/affine architecture with real weights, scalar output,
-no skip connections, and equality on all of $\mathbb R^N$. For $N\ge3$, define
+The [main theorem](MaxCaterpillar/Exponential/Main.lean),
+`MaxCaterpillar.exponential_max`, proves the following widths for the
+first and second hidden layers.
 
 $$
-C_N=\sum_{m=2}^{N-1}\binom Nm\frac{m!}{2}(N-m)m^{N-m-1}.
+\begin{aligned}
+h_1 &= \binom{N}{2}+N+1, \\
+h_2 &\le 2 + \frac{\sqrt{17}-1}{8}
+\left[\left(\frac{71+17\sqrt{17}}{16}\right)^N -
+      \left(\frac{109+27\sqrt{17}}{32}\right)^N\right].
+\end{aligned}
 $$
 
-The construction has widths
+The first hidden layer has quadratic width. The exponential base in the
+second hidden layer bound is **approximately 8.81830**. The square roots
+occur only in the count.
+
+The construction was found by Anthropic models, and the proof, width
+optimization, and Lean 4 formalization were developed with OpenAI GPT-6.3.
+An interactive proof exposition and formula unroller (created with Google
+DeepMind's Gemini 4 Carbon and curated and adapted by the author) lives in
+[`exponential-max-website/`](exponential-max-website/) — see
+[`exponential-max-website/README.md`](exponential-max-website/README.md) to run
+it locally or deploy it as a zero-dependency static site.
+
+## How the proof works
+
+**Recover MAX from averages.** For a nonempty set $L$ of coordinates,
+let $W_L$ be the largest average over sets containing $L$. Adding a
+maximizing coordinate to $L$ preserves $W_L$. Pairing subsets that
+differ by this coordinate gives
 
 $$
-h_1=\binom N2+N+1,
-\qquad
-h_2=3^{N-2}C_N-N(N-1)+2.
+\max_i x_i=\sum_{L\ne\varnothing}(-1)^{|L|+1} W_L.
 $$
 
-Lean proves the displayed widths, including all face corrections, hinge
-absorption, and the two signed-remainder units. It also proves
-$h_1=O(N^2)$ and $h_2=2^{O(N\log N)}$, with the latter formalized as
-$\log h_2=O(N\log N)$. The construction data are given by a direct finite
-formula at every arity; its correctness proof uses induction.
+**Compute each average by a water level.** Write $\sigma(t)=\max(0,t)$.
+The number $W_L$ is the unique level $w$ satisfying
 
-## Formalized results
+$$
+\sum_{i\notin L}\sigma(x_i-w)=|L|w-\sum_{i\in L}x_i.
+$$
 
-The public `caterpillar_net` theorem uses the rational
-projection proof in [Rationality.lean](MaxCaterpillar/Rationality.lean).
-The factorial quotient-dimension bound has a third mixed difference proof in
-[Dimension.lean](MaxCaterpillar/Dimension.lean).
-The exponential lower bound extends to caterpillars together with all rooted-star
-face functions from the combinatorial construction of Brunck et al., and more
-generally to tree face functions with bounded numbers of out-leaves at each hub
-([Count/Main.lean](MaxCaterpillar/Count/Main.lean)).
+Indeed, all coordinates above the level can be added to $L$ to obtain
+an average of $w$. No other choice can raise it further.
+[Water](MaxCaterpillar/Exponential/Water.lean) and
+[Assembly](MaxCaterpillar/Exponential/Assembly.lean) prove the level
+identities and the subset cancellation, including ties.
 
-## Main declarations
+**Eliminate the level.** The proof recovers the excesses $\sigma(x_i-w)$
+from their sum and the differences between neighbors in an ordered list.
+Each [difference](MaxCaterpillar/Exponential/Difference.lean) reduces to
+smaller problems. The [recurrence](MaxCaterpillar/Exponential/Recurrence.lean)
+ends with ReLUs of rational linear combinations of coordinates and
+$\sigma(x_i-x_j)$, all available from the shared first hidden layer.
 
-- `caterpillar_net`: the stated widths with rational weights and zero biases,
-  using the retained dictionary and the rational projection lemma
-  ([Retained.lean](MaxCaterpillar/Retained.lean),
-  [Theorems.lean](MaxCaterpillar/Theorems.lean)).
-- `compilation`: any expansion of the maximum by normalized face functions
-  `K` and an auxiliary remainder compiles with the same first hidden layer and
-  `|K| + 2` second-layer neurons ([Compilation.lean](MaxCaterpillar/Compilation.lean)).
-- `quotient_compression`: second width `q_N + 2`, where
-  `q_N = dim(V_N / A_N)` ([Quotient.lean](MaxCaterpillar/Quotient.lean)).
-- `max_three_network`, `max_four_network`: widths `(7, 3)` and `(11, 5)`
-  ([SmallArity.lean](MaxCaterpillar/SmallArity.lean)).
-- `wang_sun`, `cpwl_two_hidden_layers`, `cpwl_two_hidden_layers_shared`:
-  the Wang–Sun theorem and two-hidden-layer networks for all CPWL functions
-  ([CPWL.lean](MaxCaterpillar/CPWL.lean),
-  [Sharing.lean](MaxCaterpillar/Sharing.lean)). The general CPWL development
-  under `MaxNN/CPWL` was restored for this purpose.
-- `kmps_of_continuous_selection`, `kmps_pieces`,
-  `cpwl_two_hidden_layers_pieces`: the Koutschan–Moser–Ponomarchuk–Schicho
-  representation, with `±1` signs and the affine functions of any CPWL
-  witness, and the network with one shared first hidden layer
-  ([KMPS.lean](MaxCaterpillar/KMPS.lean)). `card_imageSets_le_sum_choose`
-  bounds the number of distinct maxima by `∑_{m ≤ N} C(p, m)`.
-- `caterpillar_shared_pieces_rational_pieces`,
-  `caterpillar_sum_affine_rational_pieces`,
-  `cpwl_two_hidden_layers_shared_rational`,
-  `cpwl_two_hidden_layers_pieces_rational`: the second hidden layer and output
-  layer have rational weights and zero biases; rational affine data give
-  rational weights and biases, and linear data give zero biases
-  ([SharingRational.lean](MaxCaterpillar/SharingRational.lean),
-  [CPWLRational.lean](MaxCaterpillar/CPWLRational.lean)).
+**Count the neurons.** [Ordered forests](MaxCaterpillar/Exponential/Grammar.lean)
+record the comparisons. Each use of a fixed position places a mark on the
+rightmost remaining root. [Counting forests by their number of marks](MaxCaterpillar/Exponential/Coefficients.lean)
+and [summing over the subsets](MaxCaterpillar/Exponential/Sum.lean) give
+the bound above.
 
-The paper-facing interface begins with
-[Definitions.lean](MaxCaterpillar/Definitions.lean),
-[Lemmas.lean](MaxCaterpillar/Lemmas.lean), and
-[Theorems.lean](MaxCaterpillar/Theorems.lean). The main statement is:
+The [compiler](MaxCaterpillar/Exponential/Compiler.lean) carries a
+remainder $g$ through the second hidden layer using two neurons and the
+identity $g=\sigma(g)-\sigma(-g)$. It proves existence in the shared
+[network model](MaxCaterpillar/Definitions.lean).
 
-```lean
-theorem caterpillar_net (N : ℕ) [NeZero N] :
-    ∃ net : Network N (firstWidth N) (secondWidth N),
-      (∀ x, net.eval x = Maximum N x) ∧
-      net.HasRationalWeights ∧ net.HasZeroBiases
-```
+## Can the exponential base be lowered?
 
-`Network N h₁ h₂` contains the six real parameter arrays of the two-hidden-layer
-network, and `Network.eval` is its explicit nested-sum evaluator.
-[Construction.lean](MaxCaterpillar/Construction.lean) defines the compiled
-caterpillar network. `network` is the construction used for the stated width
-bound.
+We optimized the [tree weight](MaxCaterpillar/Exponential/Parameters.lean),
+and Lean verifies that our choice minimizes the base in this counting
+argument. We also examined whether merging identical neurons could help.
+Our separate analysis, which has not been formalized in Lean, gives the
+same exponential base of approximately 8.81830 for the full family of
+distinct neuron functions generated by the ordered forests.
 
-The proof follows the paper: a signed caterpillar sum is compared with the
-support function of a simplex, facet differences reduce the class identity to
-one lower-arity case, exposed faces provide the correction dictionary, and the
-normalized caterpillar descriptions are compiled into the two hidden layers.
-The underlying geometric construction and its relation to the work of
-Brunck, Stade, and Yehudayoff are stated in the paper.
+To lower the base, we would need to use exponentially fewer of these
+functions or change the recurrence. For example, terms from different
+subsets might cancel, or linear dependencies might let the output layer
+use a smaller family. We do not know the smallest base achievable with
+two hidden ReLU layers.
 
-## Verification
+## Check the proof
 
-Lean 4.4.0 and the mathlib revision are pinned in `lean-toolchain` and
-`lake-manifest.json`. To reproduce the complete check, run:
+The repository pins Lean and Mathlib to version 4.4.0. With Elan installed,
+run these commands from the repository root.
 
 ```sh
 lake exe cache get
-ulimit -s unlimited
-python3 scripts/verify.py
+lake build MaxCaterpillar.Exponential.Main
 ```
 
-The verifier builds the retained dependency closure, checks the exact public
-theorem types, rejects proof holes and new project axioms, and reruns
-`#print axioms`. See [verification/BUILD.md](verification/BUILD.md) for the
-status of the fresh Max-only verification.
+To inspect the statement and its axioms, use the following Lean commands.
 
-## Paper
+```lean
+import MaxCaterpillar.Exponential.Main
 
-The short paper is [paper/main.tex](paper/main.tex). Reproducible build
-instructions are in [paper/README.md](paper/README.md). Generated PDFs are
-intentionally excluded from version control. The repository
-is hosted at
-[JayPiZimmermann/Max_Caterpillar](https://github.com/JayPiZimmermann/Max_Caterpillar).
+#check MaxCaterpillar.exponential_max
+#print axioms MaxCaterpillar.exponential_max
+```
+
+The [Lean proof](MaxCaterpillar/Exponential/) uses the repository's shared
+definitions and network compilation lemmas. The repository also contains
+the [concurrent superexponential caterpillar construction](paper/main.tex) and formalizations for
+[continuous piecewise affine functions](MaxCaterpillar/CPWL.lean).
