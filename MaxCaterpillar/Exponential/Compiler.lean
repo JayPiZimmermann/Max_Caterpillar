@@ -192,6 +192,27 @@ private theorem compiled_zero (n : ℕ)
   refine ⟨?_, rfl, rfl⟩
   exact (ofCompact_hasZeroBiases (∅ : Finset (RealKey n)) 0 0).1
 
+/-- Keep the actual first hidden weights and biases in the conclusion. -/
+theorem compile_fixed (n : ℕ) (K : Finset (Point (n+1) → ℝ))
+    (hK : ∀ f ∈ K, f ∈ shallow (n+1))
+    (hm : Maximum (n+1) ∈ readout K) :
+    ∃ net : Network (n+1) (compactWidth n) (K.card + 2),
+      net.W₁ = (compactFeatureLayer n).A ∧ net.b₁ = (compactFeatureLayer n).b ∧
+      (∀ x, net.eval x = Maximum (n+1) x) ∧
+      net.HasRationalWeights ∧ net.HasZeroBiases := by
+  obtain ⟨a, d, ha, hd, hexp⟩ :=
+    mem_representable_of_mem_readout n K hm
+  have hheads : ∀ k : K, ∃ b : Fin (compactWidth n) → ℝ,
+      RatVec b ∧ ∀ x, k.1 x = ∑ j, b j * compactFeat n x j := by
+    intro k
+    exact shallow_le_compactShallow n (hK k.1 k.2)
+  choose head hheadRat hhead using hheads
+  refine ⟨compiled n K a d head,rfl,rfl,?_,compiled_rational n K a d head ha hd hheadRat,
+    compiled_zero n K a d head⟩
+  intro x
+  rw [compiled_eval n K a d head hhead x]
+  exact (hexp x).symm
+
 /-- A finite family of rational shallow preactivations and a rational linear
 readout compile to the compact two-hidden-layer architecture. -/
 theorem compile {N : ℕ} [NeZero N] (K : Finset (Point N → ℝ))
@@ -206,22 +227,12 @@ theorem compile {N : ℕ} [NeZero N] (K : Finset (Point N → ℝ))
   cases N with
   | zero => exact (NeZero.ne 0 rfl).elim
   | succ n =>
-    obtain ⟨a, d, ha, hd, hexp⟩ :=
-      mem_representable_of_mem_readout n K hm
-    have hheads : ∀ k : K, ∃ b : Fin (compactWidth n) → ℝ,
-        RatVec b ∧ ∀ x, k.1 x = ∑ j, b j * compactFeat n x j := by
-      intro k
-      exact shallow_le_compactShallow n (hK k.1 k.2)
-    choose head hheadRat hhead using hheads
-    let net₀ := compiled n K a d head
-    let net : Network (n + 1) (firstWidth (n + 1)) (K.card + 2) :=
-      compactWidth_eq_firstWidth n ▸ net₀
-    refine ⟨net, fun x => ?_, ?_, ?_⟩
-    · rw [Network.cast_first_eval, compiled_eval n K a d head hhead x]
-      exact (hexp x).symm
-    · exact (Network.cast_first_props _ _).1
-        (compiled_rational n K a d head ha hd hheadRat)
-    · exact (Network.cast_first_props _ _).2 (compiled_zero n K a d head)
+    obtain ⟨net₀,_,_,he,hr,hz⟩ := compile_fixed n K hK hm
+    refine ⟨compactWidth_eq_firstWidth n ▸ net₀, ?_, ?_, ?_⟩
+    · intro x
+      rw [Network.cast_first_eval,he]
+    · exact (Network.cast_first_props _ _).1 hr
+    · exact (Network.cast_first_props _ _).2 hz
 
 end
 

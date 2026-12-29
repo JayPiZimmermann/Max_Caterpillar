@@ -20,7 +20,7 @@ private theorem readout_mono {N : ℕ} {U V : Finset (Fn N)} (h : U ⊆ V) :
   sup_le_sup_left (Submodule.span_mono (Set.image_subset _ (Finset.coe_subset.mpr h))) _
 
 set_option maxHeartbeats 800000 in
-private theorem expansion (N : ℕ) [NeZero N] :
+theorem expansion (N : ℕ) [NeZero N] :
     ∃ V : Finset (Fn N),
       (V.card : ℝ) ≤ (Real.sqrt 17 - 1) / 8 * (((71 + 17 * Real.sqrt 17) / 16)^N -
         ((109 + 27 * Real.sqrt 17) / 32)^N) ∧
